@@ -6,7 +6,12 @@
 #endif
 
 #define MINIAUDIO_IMPLEMENTATION
+#include <filesystem>
+#include <functional>
 #include <miniaudio.h>
+#include <mutex>
+#include <process.hpp>
+#include <set>
 
 namespace Soundux::Objects
 {
@@ -33,6 +38,55 @@ namespace Soundux::Objects
 #endif
         }
     }
+    bool Audio::isSupported(const std::string &extension)
+    {
+        static const std::set<std::string> extensions = {".mp3",  ".wav", ".flac", ".ogg", ".oga",  ".opus",
+                                                         ".m4a",  ".aac", ".wma",  ".mp4", ".webm", ".mkv"};
+        return extensions.count(extension) > 0;
+    }
+    std::string Audio::getPlayablePath(const std::string &path)
+    {
+        //* miniaudio only decodes mp3, wav and flac. Everything else is converted once by ffmpeg and then cached.
+        namespace fs = std::filesystem;
+
+        auto extension = fs::path(path).extension().string();
+        std::transform(extension.begin(), extension.end(), extension.begin(), [](char c) { return std::tolower(c); });
+        if (extension == ".mp3" || extension == ".wav" || extension == ".flac")
+        {
+            return path;
+        }
+
+        static std::mutex mutex;
+        std::lock_guard lock(mutex);
+
+        std::error_code error;
+        const auto modified = fs::last_write_time(path, error).time_since_epoch().count();
+        const auto *cacheHome = std::getenv("XDG_CACHE_HOME"); // NOLINT
+        const auto *home = std::getenv("HOME");                // NOLINT
+        const auto folder =
+            (cacheHome ? fs::path(cacheHome) : fs::path(home ? home : "/tmp") / ".cache") / "SounduxNovo";
+        const auto cached =
+            folder / (std::to_string(std::hash<std::string>{}(path + std::to_string(modified))) + ".flac");
+        if (fs::exists(cached, error))
+        {
+            return cached.string();
+        }
+
+        fs::create_directories(folder, error);
+        const auto temporary = cached.string() + ".part";
+        TinyProcessLib::Process ffmpeg(
+            std::vector<std::string>{"/usr/bin/env", "ffmpeg", "-nostdin", "-v", "error", "-y", "-i", path, "-vn", "-ac",
+                                     "2", "-sample_fmt", "s16", "-f", "flac", temporary});
+        if (ffmpeg.get_exit_status() != 0)
+        {
+            Fancy::fancy.logTime().failure() << "Failed to convert " << path << std::endl;
+            fs::remove(temporary, error);
+            return path;
+        }
+
+        fs::rename(temporary, cached, error);
+        return cached.string();
+    }
     void Audio::destroy()
     {
         stopAll();
@@ -42,11 +96,12 @@ namespace Soundux::Objects
     {
         static std::atomic<std::uint64_t> id = 0;
 
+        const auto path = getPlayablePath(sound.path);
         auto *decoder = new ma_decoder;
 #if defined(_WIN32)
         auto res = ma_decoder_init_file_w(widen(sound.path).c_str(), nullptr, decoder);
 #else
-        auto res = ma_decoder_init_file(sound.path.c_str(), nullptr, decoder);
+        auto res = ma_decoder_init_file(path.c_str(), nullptr, decoder);
 #endif
 
         if (res != MA_SUCCESS)
@@ -77,10 +132,7 @@ namespace Soundux::Objects
         {
             config.playback.pDeviceID = &playbackDevice->raw.id;
         }
-        else
-        {
-            config.playback.pDeviceID = &defaultPlayback.raw.id;
-        }
+        //* Without a device id the sound follows the default output, even when it changes later on
 
         if (ma_device_init(nullptr, &config, device) != MA_SUCCESS)
         {
@@ -92,28 +144,17 @@ namespace Soundux::Objects
             return std::nullopt;
         }
 
-        if (playbackDevice)
-        {
-            if (sound.remoteVolume)
-            {
-                device->masterVolumeFactor = static_cast<float>(*sound.remoteVolume) / 100.f;
-            }
-            else
-            {
-                device->masterVolumeFactor = static_cast<float>(Globals::gSettings.remoteVolume) / 100.f;
-            }
-        }
-        else
-        {
-            if (sound.localVolume)
-            {
-                device->masterVolumeFactor = static_cast<float>(*sound.localVolume) / 100.f;
-            }
-            else
-            {
-                device->masterVolumeFactor = static_cast<float>(Globals::gSettings.localVolume) / 100.f;
-            }
-        }
+        pSound->id = static_cast<std::uint32_t>(++id);
+        pSound->sound = sound;
+        pSound->length = length_in_pcm_frames;
+        pSound->sampleRate = config.sampleRate;
+        pSound->playbackDevice = playbackDevice ? *playbackDevice : defaultPlayback;
+        pSound->playbackDevice.isDefault = !playbackDevice;
+        pSound->lengthInMs = static_cast<std::uint64_t>(static_cast<double>(pSound->length) /
+                                                        static_cast<double>(config.sampleRate) * 1000);
+        pSound->raw.device = device;
+        pSound->raw.decoder = decoder;
+        applyVolume(*pSound);
 
         if (ma_device_start(device) != MA_SUCCESS)
         {
@@ -128,20 +169,47 @@ namespace Soundux::Objects
             return std::nullopt;
         }
 
-        auto soundId = ++id;
-
-        pSound->id = soundId;
-        pSound->sound = sound;
-        pSound->raw.device = device;
-        pSound->raw.decoder = decoder;
-        pSound->length = length_in_pcm_frames;
-        pSound->sampleRate = config.sampleRate;
-        pSound->playbackDevice = playbackDevice ? *playbackDevice : defaultPlayback;
-        pSound->lengthInMs = static_cast<std::uint64_t>(static_cast<double>(pSound->length) /
-                                                        static_cast<double>(config.sampleRate) * 1000);
-
-        playingSounds->emplace(soundId, pSound);
+        playingSounds->emplace(pSound->id, pSound);
         return *pSound;
+    }
+    void Audio::release(PlayingSound &sound)
+    {
+        auto *device = sound.raw.device.exchange(nullptr);
+        if (device)
+        {
+            ma_device_uninit(device);
+            delete device;
+        }
+        auto *decoder = sound.raw.decoder.exchange(nullptr);
+        if (decoder)
+        {
+            ma_decoder_uninit(decoder);
+            delete decoder;
+        }
+    }
+    void Audio::applyVolume(PlayingSound &playing)
+    {
+        const auto &sound = playing.sound;
+        const auto volume = playing.playbackDevice.isDefault ? sound.localVolume.value_or(Globals::gSettings.localVolume)
+                                                             : sound.remoteVolume.value_or(Globals::gSettings.remoteVolume);
+
+        if (auto *device = playing.raw.device.load(); device)
+        {
+            ma_device_set_master_volume(device, static_cast<float>(volume) / 100.f);
+        }
+    }
+    void Audio::updateVolumes(const std::optional<Sound> &changed)
+    {
+        auto scoped = playingSounds.scoped();
+        for (auto &[id, playing] : *scoped)
+        {
+            if (changed && playing->sound.id == changed->id)
+            {
+                playing->sound.localVolume = changed->localVolume;
+                playing->sound.remoteVolume = changed->remoteVolume;
+            }
+            applyVolume(*playing);
+        }
     }
     void Audio::stopAll()
     {
@@ -149,14 +217,7 @@ namespace Soundux::Objects
         while (!scoped->empty())
         {
             auto &sound = scoped->begin()->second;
-            if (sound->raw.device && sound->raw.decoder)
-            {
-                ma_device_uninit(sound->raw.device);
-                ma_decoder_uninit(sound->raw.decoder);
-            }
-
-            sound->raw.device = nullptr;
-            sound->raw.decoder = nullptr;
+            release(*sound);
 
             scoped->erase(sound->id);
         }
@@ -167,14 +228,7 @@ namespace Soundux::Objects
         if (scoped->find(soundId) != scoped->end())
         {
             auto &sound = scoped->at(soundId);
-            if (sound->raw.device && sound->raw.decoder)
-            {
-                ma_device_uninit(sound->raw.device);
-                ma_decoder_uninit(sound->raw.decoder);
-            }
-
-            sound->raw.device = nullptr;
-            sound->raw.decoder = nullptr;
+            release(*sound);
 
             scoped->erase(sound->id);
             return true;
@@ -250,9 +304,7 @@ namespace Soundux::Objects
         auto scoped = playingSounds.scoped();
         if (scoped->find(sound.id) != scoped->end())
         {
-            ma_device_uninit(sound.raw.device);
-            ma_decoder_uninit(sound.raw.decoder);
-
+            release(*scoped->at(sound.id));
             sound.raw.device = nullptr;
             sound.raw.decoder = nullptr;
 
@@ -268,6 +320,11 @@ namespace Soundux::Objects
     {
         sound->readFrames += frames;
         sound->buffer += frames;
+
+        if (sound->length == 0)
+        {
+            return;
+        }
 
         if (sound->buffer > (sound->sampleRate / 2))
         {
@@ -358,11 +415,11 @@ namespace Soundux::Objects
         {
             ma_device device;
             ma_device_config deviceConfig = ma_device_config_init(ma_device_type_playback);
-            ma_device_init(nullptr, &deviceConfig, &device);
-
-            defaultName = device.playback.name;
-
-            ma_device_uninit(&device);
+            if (ma_device_init(nullptr, &deviceConfig, &device) == MA_SUCCESS)
+            {
+                defaultName = device.playback.name;
+                ma_device_uninit(&device);
+            }
         }
 
         ma_context context;
@@ -380,6 +437,7 @@ namespace Soundux::Objects
         if (result != MA_SUCCESS)
         {
             Fancy::fancy.logTime().failure() << "Failed to get playback devices!" << std::endl;
+            ma_context_uninit(&context);
             return {};
         }
 

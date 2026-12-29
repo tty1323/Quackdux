@@ -102,7 +102,11 @@ namespace Soundux::Objects
             {
                 auto portName = std::string(rawPortName);
 
-                if (portName.back() == '1' || portName.back() == 'L')
+                if (portName.empty())
+                {
+                    self.side = Side::UNDEFINED;
+                }
+                else if (portName.back() == '1' || portName.back() == 'L')
                 {
                     self.side = Side::LEFT;
                 }
@@ -110,7 +114,7 @@ namespace Soundux::Objects
                 {
                     self.side = Side::RIGHT;
                 }
-                else if (portName.find("MONO", portName.size() - 4) != std::string::npos)
+                else if (portName.find("MONO") != std::string::npos)
                 {
                     self.side = Side::MONO;
                 }
@@ -630,6 +634,7 @@ namespace Soundux::Objects
                     param = static_cast<spa_pod *>(spa_pod_builder_pop(&b, &f[0]));
                     if (pw_node_set_param(boundNode, SPA_PARAM_Props, 0, param) < 0) // NOLINT
                     {
+                        PipeWireApi::proxy_destroy(reinterpret_cast<pw_proxy *>(boundNode));
                         return false;
                     }
 

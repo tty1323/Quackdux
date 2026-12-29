@@ -18,7 +18,7 @@ namespace Soundux
         {
             ma_device_info raw;
             std::string name;
-            bool isDefault;
+            bool isDefault = false;
         };
         struct PlayingSound
         {
@@ -53,6 +53,9 @@ namespace Soundux
         {
             sxl::var_guard<std::map<std::uint32_t, std::shared_ptr<PlayingSound>>, std::recursive_mutex> playingSounds;
 
+            static void release(PlayingSound &);
+            static void applyVolume(PlayingSound &);
+
             void onFinished(PlayingSound);
             void onSoundSeeked(PlayingSound *, std::uint64_t);
             void onSoundProgressed(PlayingSound *, std::uint64_t);
@@ -60,6 +63,8 @@ namespace Soundux
             static void data_callback(ma_device *device, void *output, const void *input, std::uint32_t frameCount);
 
           public:
+            static bool isSupported(const std::string &extension);
+            static std::string getPlayablePath(const std::string &path);
             std::optional<PlayingSound> pause(const std::uint32_t &);
             std::optional<PlayingSound> resume(const std::uint32_t &);
             std::optional<PlayingSound> repeat(const std::uint32_t &, bool);
@@ -77,6 +82,7 @@ namespace Soundux
             void destroy();
 
             void stopAll();
+            void updateVolumes(const std::optional<Sound> &changed = std::nullopt);
             bool stop(const std::uint32_t &);
 
 #if defined(__linux__)

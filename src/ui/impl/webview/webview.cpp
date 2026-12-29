@@ -24,8 +24,8 @@ namespace Soundux::Objects
         Window::setup();
 
         webview =
-            std::make_shared<Webview::Window>("Soundux Novo", Soundux::Globals::gData.width, Soundux::Globals::gData.height);
-        webview->setTitle("Soundux Novo");
+            std::make_shared<Webview::Window>("Soundux Fork", Soundux::Globals::gData.width, Soundux::Globals::gData.height);
+        webview->setTitle("Soundux Fork");
         webview->enableDevTools(std::getenv("SOUNDUX_DEBUG") != nullptr);    // NOLINT
         webview->enableContextMenu(std::getenv("SOUNDUX_DEBUG") != nullptr); // NOLINT
 

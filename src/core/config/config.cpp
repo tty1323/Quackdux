@@ -29,6 +29,10 @@ namespace Soundux::Objects
 
     void Config::save()
     {
+        save(data, settings);
+    }
+    void Config::save(const Data &data, const Settings &settings)
+    {
         try
         {
             if (!std::filesystem::exists(path))
@@ -36,9 +40,14 @@ namespace Soundux::Objects
                 std::filesystem::path configFile(path);
                 std::filesystem::create_directories(configFile.parent_path());
             }
-            std::ofstream configFile(path);
-            configFile << nlohmann::json(*this).dump();
-            configFile.close();
+            //* Write to a temporary file first so that a crash can't leave a broken config behind
+            const auto temporary = path + ".tmp";
+            {
+                std::ofstream configFile(temporary);
+                configFile.exceptions(std::ios::failbit | std::ios::badbit);
+                configFile << nlohmann::json{{"data", data}, {"settings", settings}}.dump();
+            }
+            std::filesystem::rename(temporary, path);
             Fancy::fancy.logTime().success() << "Config written" << std::endl;
         }
         catch (const std::exception &e)

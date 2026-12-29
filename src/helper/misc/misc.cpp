@@ -100,7 +100,13 @@ namespace Soundux
         {
             auto trashFolder = std::filesystem::canonical(home + "/.local/share/Trash");
 
-            auto filePath = std::filesystem::canonical(path);
+            std::error_code pathError;
+            auto filePath = std::filesystem::canonical(path, pathError);
+            if (pathError)
+            {
+                Fancy::fancy.logTime().failure() << "File " << path << " does not exist" << std::endl;
+                return false;
+            }
             auto trashFileName = filePath.filename().u8string() +
                                  std::to_string(std::chrono::system_clock::now().time_since_epoch().count());
 

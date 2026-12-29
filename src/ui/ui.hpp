@@ -35,6 +35,8 @@ namespace Soundux
 
           protected:
             sxl::var_guard<std::map<std::uint32_t, std::uint32_t>> groupedSounds;
+            std::optional<std::uint32_t> getRemoteSound(std::uint32_t id);
+            void saveConfig();
 
             struct
             {

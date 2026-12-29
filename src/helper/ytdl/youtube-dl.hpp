@@ -11,6 +11,7 @@ namespace Soundux
     {
         class YoutubeDl
         {
+            std::string binary;
             bool isAvailable = false;
             static const std::regex urlRegex;
             std::optional<TinyProcessLib::Process> currentDownload;

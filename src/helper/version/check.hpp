@@ -1,6 +1,6 @@
 #pragma once
-#include <httplib.h>
 #include <optional>
+#include <string>
 
 namespace Soundux
 {
@@ -17,7 +17,6 @@ namespace Soundux
 
 class VersionCheck
 {
-    static httplib::Client client;
 
   public:
     static std::optional<Soundux::Objects::VersionStatus> getStatus();

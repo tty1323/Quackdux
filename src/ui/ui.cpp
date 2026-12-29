@@ -43,17 +43,19 @@ namespace Soundux::Objects
                 std::filesystem::path file = entry;
                 if (entry.is_symlink())
                 {
-                    file = std::filesystem::read_symlink(entry);
-                    if (file.has_relative_path())
+                    std::error_code error;
+                    file = std::filesystem::canonical(entry.path(), error);
+                    if (error)
                     {
-                        file = std::filesystem::canonical(path / file);
+                        Fancy::fancy.logTime().warning() << "Skipping broken link " << entry.path() << std::endl;
+                        continue;
                     }
                 }
 
                 auto extension = file.extension().u8string();
                 std::transform(extension.begin(), extension.end(), extension.begin(),
                                [](char c) { return std::tolower(c); });
-                if (extension != ".mp3" && extension != ".wav" && extension != ".flac")
+                if (!Audio::isSupported(extension))
                 {
                     continue;
                 }
@@ -229,7 +231,13 @@ namespace Soundux::Objects
             }
 
             auto playingSound = Globals::gAudio.play(*sound);
-            auto remotePlayingSound = Globals::gAudio.play(*sound, Globals::gAudio.nullSink);
+            if (playingSound && !Globals::gAudio.nullSink)
+            {
+                //* Without our sink a second playback would only double the local one
+                return *playingSound;
+            }
+            auto remotePlayingSound =
+                playingSound ? Globals::gAudio.play(*sound, Globals::gAudio.nullSink) : std::nullopt;
 
             if (playingSound && remotePlayingSound)
             {
@@ -268,6 +276,12 @@ namespace Soundux::Objects
                     return *playingSound;
                 }
             }
+
+            //* Don't leave half of the sound playing or the push to talk key pressed
+            if (playingSound)
+                stopSound(playingSound->id);
+            else
+                onAllSoundsFinished();
         }
         else
         {
@@ -341,24 +355,18 @@ namespace Soundux::Objects
         return std::nullopt;
     }
 #endif
+    std::optional<std::uint32_t> Window::getRemoteSound(std::uint32_t id)
+    {
+        auto scoped = groupedSounds.scoped();
+        if (auto it = scoped->find(id); it != scoped->end())
+        {
+            return it->second;
+        }
+        return std::nullopt;
+    }
     std::optional<PlayingSound> Window::pauseSound(const std::uint32_t &id)
     {
-        std::optional<std::uint32_t> remoteSoundId;
-        if (!Globals::gSettings.outputs.empty() && !Globals::gSettings.useAsDefaultDevice)
-        {
-            auto scoped = groupedSounds.scoped();
-            if (scoped->find(id) == scoped->end())
-            {
-                if (!Globals::gSettings.outputs.empty() || !Globals::gSettings.useAsDefaultDevice)
-                {
-                    Fancy::fancy.logTime().warning() << "Failed to find remoteSound of sound " << id << std::endl;
-                }
-            }
-            else
-            {
-                remoteSoundId = scoped->at(id);
-            }
-        }
+        const auto remoteSoundId = getRemoteSound(id);
         auto playingSound = Globals::gAudio.pause(id);
         if (remoteSoundId)
         {
@@ -376,22 +384,7 @@ namespace Soundux::Objects
     }
     std::optional<PlayingSound> Window::resumeSound(const std::uint32_t &id)
     {
-        std::optional<std::uint32_t> remoteSoundId;
-        if (!Globals::gSettings.outputs.empty() && !Globals::gSettings.useAsDefaultDevice)
-        {
-            auto scoped = groupedSounds.scoped();
-            if (scoped->find(id) == scoped->end())
-            {
-                if (!Globals::gSettings.outputs.empty() || !Globals::gSettings.useAsDefaultDevice)
-                {
-                    Fancy::fancy.logTime().warning() << "Failed to find remoteSound of sound " << id << std::endl;
-                }
-            }
-            else
-            {
-                remoteSoundId = scoped->at(id);
-            }
-        }
+        const auto remoteSoundId = getRemoteSound(id);
         auto playingSound = Globals::gAudio.resume(id);
         if (remoteSoundId)
         {
@@ -409,22 +402,7 @@ namespace Soundux::Objects
     }
     std::optional<PlayingSound> Window::seekSound(const std::uint32_t &id, std::uint64_t seekTo)
     {
-        std::optional<std::uint32_t> remoteSoundId;
-        if (!Globals::gSettings.outputs.empty() && !Globals::gSettings.useAsDefaultDevice)
-        {
-            auto scoped = groupedSounds.scoped();
-            if (scoped->find(id) == scoped->end())
-            {
-                if (!Globals::gSettings.outputs.empty() || !Globals::gSettings.useAsDefaultDevice)
-                {
-                    Fancy::fancy.logTime().warning() << "Failed to find remoteSound of sound " << id << std::endl;
-                }
-            }
-            else
-            {
-                remoteSoundId = scoped->at(id);
-            }
-        }
+        const auto remoteSoundId = getRemoteSound(id);
         auto playingSound = Globals::gAudio.seek(id, seekTo);
         if (remoteSoundId)
         {
@@ -442,22 +420,7 @@ namespace Soundux::Objects
     }
     std::optional<PlayingSound> Window::repeatSound(const std::uint32_t &id, bool shouldRepeat)
     {
-        std::optional<std::uint32_t> remoteSoundId;
-        if (!Globals::gSettings.outputs.empty() && !Globals::gSettings.useAsDefaultDevice)
-        {
-            auto scoped = groupedSounds.scoped();
-            if (scoped->find(id) == scoped->end())
-            {
-                if (!Globals::gSettings.outputs.empty() || !Globals::gSettings.useAsDefaultDevice)
-                {
-                    Fancy::fancy.logTime().warning() << "Failed to find remoteSound of sound " << id << std::endl;
-                }
-            }
-            else
-            {
-                remoteSoundId = scoped->at(id);
-            }
-        }
+        const auto remoteSoundId = getRemoteSound(id);
         auto playingSound = Globals::gAudio.repeat(id, shouldRepeat);
         if (remoteSoundId)
         {
@@ -481,19 +444,7 @@ namespace Soundux::Objects
     }
     bool Window::stopSound(const std::uint32_t &id)
     {
-        std::optional<std::uint32_t> remoteSoundId;
-        if (!Globals::gSettings.outputs.empty() && !Globals::gSettings.useAsDefaultDevice)
-        {
-            auto scoped = groupedSounds.scoped();
-            if (scoped->find(id) == scoped->end())
-            {
-                Fancy::fancy.logTime().warning() << "Failed to find remoteSound of sound " << id << std::endl;
-                return false;
-            }
-
-            remoteSoundId = scoped->at(id);
-        }
-
+        const auto remoteSoundId = getRemoteSound(id);
         auto status = Globals::gAudio.stop(id);
         if (remoteSoundId)
         {
@@ -542,15 +493,7 @@ namespace Soundux::Objects
         if (sound)
         {
             sound->get().localVolume = localVolume;
-
-            for (auto &playingSound : Globals::gAudio.getPlayingSounds())
-            {
-                if (playingSound.sound.id == sound->get().id && playingSound.playbackDevice.isDefault)
-                {
-                    playingSound.raw.device.load()->masterVolumeFactor =
-                        static_cast<float>(localVolume ? *localVolume : Globals::gSettings.localVolume) / 100.f;
-                }
-            }
+            Globals::gAudio.updateVolumes(sound->get());
 
             return *sound;
         }
@@ -566,15 +509,7 @@ namespace Soundux::Objects
         if (sound)
         {
             sound->get().remoteVolume = remoteVolume;
-
-            for (auto &playingSound : Globals::gAudio.getPlayingSounds())
-            {
-                if (playingSound.sound.id == sound->get().id && !playingSound.playbackDevice.isDefault)
-                {
-                    playingSound.raw.device.load()->masterVolumeFactor =
-                        static_cast<float>(remoteVolume ? *remoteVolume : Globals::gSettings.remoteVolume) / 100.f;
-                }
-            }
+            Globals::gAudio.updateVolumes(sound->get());
 
             return *sound;
         }
@@ -592,22 +527,7 @@ namespace Soundux::Objects
         if ((settings.localVolume != oldSettings.localVolume || settings.remoteVolume != oldSettings.remoteVolume) &&
             !Globals::gAudio.getPlayingSounds().empty())
         {
-            for (const auto &playingSound : Globals::gAudio.getPlayingSounds())
-            {
-                int newVolume = 0;
-                const auto &sound = playingSound.sound;
-
-                if (playingSound.playbackDevice.isDefault)
-                {
-                    newVolume = sound.localVolume ? *sound.localVolume : Globals::gSettings.localVolume;
-                }
-                else
-                {
-                    newVolume = sound.remoteVolume ? *sound.remoteVolume : Globals::gSettings.remoteVolume;
-                }
-
-                playingSound.raw.device.load()->masterVolumeFactor = static_cast<float>(newVolume) / 100.f;
-            }
+            Globals::gAudio.updateVolumes();
         }
 
 #if defined(__linux__)
@@ -670,6 +590,7 @@ namespace Soundux::Objects
                                                      << std::endl;
 
                     settings.outputs = {settings.outputs.front()};
+                    Globals::gSettings.outputs = settings.outputs;
                 }
 
                 if (!Globals::gAudioBackend->stopSoundInput())
@@ -717,7 +638,12 @@ namespace Soundux::Objects
             }
         }
 #endif
+        saveConfig();
         return Globals::gSettings;
+    }
+    void Window::saveConfig()
+    {
+        Config::save(Globals::gData, Globals::gSettings);
     }
     void Window::onHotKeyReceived([[maybe_unused]] const std::vector<int> &keys)
     {
@@ -764,7 +690,10 @@ namespace Soundux::Objects
         if (sound)
         {
             sound->get().hotkeys = hotkeys;
-            return sound->get();
+            auto rtn = sound->get();
+
+            saveConfig();
+            return rtn;
         }
         Fancy::fancy.logTime().failure() << "Failed to set hotkey for sound " << id << ", sound does not exist"
                                          << std::endl;

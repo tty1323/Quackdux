@@ -11,17 +11,29 @@ namespace Soundux::Objects
 
     void YoutubeDl::setup()
     {
-        TinyProcessLib::Process ytdlVersion(
-            "youtube-dl --version", "", []([[maybe_unused]] const char *message, [[maybe_unused]] std::size_t size) {},
-            []([[maybe_unused]] const char *message, [[maybe_unused]] std::size_t size) {});
-        TinyProcessLib::Process ffmpegVersion(
-            "ffmpeg -version", "", []([[maybe_unused]] const char *message, [[maybe_unused]] std::size_t size) {},
-            []([[maybe_unused]] const char *message, [[maybe_unused]] std::size_t size) {});
+        const auto works = [](const std::vector<std::string> &command) {
+            TinyProcessLib::Process process(
+                command, "", [](const char *, std::size_t) {}, [](const char *, std::size_t) {});
+            return process.get_exit_status() == 0;
+        };
 
-        isAvailable = ytdlVersion.get_exit_status() == 0 && ffmpegVersion.get_exit_status() == 0;
-        if (!isAvailable)
+        for (const auto *candidate : {"yt-dlp", "youtube-dl"})
         {
-            Fancy::fancy.logTime().warning() << "youtube-dl or ffmpeg is not available!" << std::endl;
+            if (works({"/usr/bin/env", candidate, "--version"}))
+            {
+                binary = candidate;
+                break;
+            }
+        }
+
+        isAvailable = !binary.empty() && works({"/usr/bin/env", "ffmpeg", "-version"});
+        if (isAvailable)
+        {
+            Fancy::fancy.logTime().message() << "Downloader: " << binary << std::endl;
+        }
+        else
+        {
+            Fancy::fancy.logTime().warning() << "yt-dlp or ffmpeg is not available!" << std::endl;
         }
     }
     std::optional<nlohmann::json> YoutubeDl::getInfo(const std::string &url) const
@@ -37,7 +49,11 @@ namespace Soundux::Objects
             return std::nullopt;
         }
 
-        auto [result, success] = Helpers::getResultCompact("youtube-dl -i -j \"" + url + "\"");
+        std::string result;
+        TinyProcessLib::Process process(
+            std::vector<std::string>{"/usr/bin/env", binary, "--no-playlist", "--no-warnings", "-j", "--", url}, "",
+            [&](const char *data, std::size_t dataLen) { result.append(data, dataLen); });
+        const auto success = process.get_exit_status() == 0;
         if (success)
         {
             auto json = nlohmann::json::parse(result, nullptr, false);
@@ -99,8 +115,10 @@ namespace Soundux::Objects
                 currentDownload.reset();
             }
 
-            currentDownload.emplace("youtube-dl --extract-audio --audio-format mp3 --no-mtime \"" + url + "\" -o \"" +
-                                        currentTab->path + "/%(title)s.%(ext)s" + "\"",
+            currentDownload.emplace(
+                std::vector<std::string>{"/usr/bin/env", binary, "--no-playlist", "--newline", "--extract-audio",
+                                         "--audio-format", "mp3", "--audio-quality", "0", "--no-mtime", "-P",
+                                         currentTab->path, "-o", "%(title).150B.%(ext)s", "--", url},
                                     "", [](const char *rawData, std::size_t dataLen) {
                                         std::string data(rawData, dataLen);
                                         static const std::regex progressRegex(R"(([0-9.,]+)%.*(ETA (.+)))");
