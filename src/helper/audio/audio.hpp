@@ -64,6 +64,7 @@ namespace Soundux
 
           public:
             static bool isSupported(const std::string &extension);
+            static std::uint64_t getDuration(const std::string &path);
             static std::string getPlayablePath(const std::string &path);
             std::optional<PlayingSound> pause(const std::uint32_t &);
             std::optional<PlayingSound> resume(const std::uint32_t &);

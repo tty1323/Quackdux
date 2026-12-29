@@ -9,7 +9,9 @@
 #include <filesystem>
 #include <functional>
 #include <miniaudio.h>
+#include <locale>
 #include <mutex>
+#include <sstream>
 #include <process.hpp>
 #include <set>
 
@@ -43,6 +45,35 @@ namespace Soundux::Objects
         static const std::set<std::string> extensions = {".mp3",  ".wav", ".flac", ".ogg", ".oga",  ".opus",
                                                          ".m4a",  ".aac", ".wma",  ".mp4", ".webm", ".mkv"};
         return extensions.count(extension) > 0;
+    }
+    std::uint64_t Audio::getDuration(const std::string &path)
+    {
+        ma_decoder decoder;
+        if (ma_decoder_init_file(path.c_str(), nullptr, &decoder) == MA_SUCCESS)
+        {
+            ma_uint64 frames{};
+            ma_decoder_get_length_in_pcm_frames(&decoder, &frames);
+            const auto rate = decoder.outputSampleRate;
+            ma_decoder_uninit(&decoder);
+            return rate == 0 ? 0 : frames * 1000 / rate;
+        }
+
+        std::string output;
+        TinyProcessLib::Process ffprobe(
+            std::vector<std::string>{"/usr/bin/env", "ffprobe", "-v", "error", "-show_entries", "format=duration", "-of",
+                                     "csv=p=0", path},
+            "", [&](const char *data, std::size_t size) { output.append(data, size); },
+            [](const char *, std::size_t) {});
+        if (ffprobe.get_exit_status() != 0)
+        {
+            return 0;
+        }
+
+        double seconds = 0;
+        std::istringstream stream(output);
+        stream.imbue(std::locale::classic());
+        stream >> seconds;
+        return seconds > 0 ? static_cast<std::uint64_t>(seconds * 1000) : 0;
     }
     std::string Audio::getPlayablePath(const std::string &path)
     {
@@ -91,6 +122,18 @@ namespace Soundux::Objects
     {
         stopAll();
     }
+#if defined(__linux__)
+    static bool outputExists(const ma_device_id &id)
+    {
+        static std::mutex mutex;
+        static ma_context context;
+        static const bool ready = ma_context_init(nullptr, 0, nullptr, &context) == MA_SUCCESS;
+
+        std::lock_guard lock(mutex);
+        ma_device_info info{};
+        return ready && ma_context_get_device_info(&context, ma_device_type_playback, &id, &info) == MA_SUCCESS;
+    }
+#endif
     std::optional<PlayingSound> Audio::play(const Objects::Sound &sound,
                                             const std::optional<Objects::AudioDevice> &playbackDevice)
     {
@@ -134,7 +177,32 @@ namespace Soundux::Objects
         }
         //* Without a device id the sound follows the default output, even when it changes later on
 
-        if (ma_device_init(nullptr, &config, device) != MA_SUCCESS)
+        auto result = MA_ERROR;
+#if defined(__linux__)
+        const auto chosenDevice = Globals::gSettings.playbackDevice;
+        ma_device_id chosenId{};
+        if (!playbackDevice && !chosenDevice.empty() && chosenDevice.size() < sizeof(chosenId.pulse))
+        {
+            std::copy(chosenDevice.begin(), chosenDevice.end(), chosenId.pulse);
+            config.playback.pDeviceID = &chosenId;
+            //* miniaudio opens unknown devices without an error and then stays silent
+            if (outputExists(chosenId))
+            {
+                result = ma_device_init(nullptr, &config, device);
+            }
+            if (result != MA_SUCCESS)
+            {
+                Fancy::fancy.logTime().warning()
+                    << "Output " << chosenDevice << " is not available, using the default one" << std::endl;
+                config.playback.pDeviceID = nullptr;
+            }
+        }
+#endif
+        if (result != MA_SUCCESS)
+        {
+            result = ma_device_init(nullptr, &config, device);
+        }
+        if (result != MA_SUCCESS)
         {
             Fancy::fancy.logTime().failure() << "Failed to create device" << std::endl;
             ma_decoder_uninit(decoder);

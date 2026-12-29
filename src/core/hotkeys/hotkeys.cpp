@@ -1,6 +1,7 @@
 #include "hotkeys.hpp"
 #include <core/global/globals.hpp>
 #include <cstdint>
+#include <utility>
 
 namespace Soundux
 {
@@ -25,16 +26,23 @@ namespace Soundux
         }
         void Hotkeys::shouldNotify(bool status)
         {
+            std::lock_guard lock(keysMutex);
             pressedKeys.clear();
             notify = status;
         }
+        void Hotkeys::setTyping(bool state)
+        {
+            typing = state;
+        }
         void Hotkeys::onKeyUp(int key)
         {
+            std::unique_lock lock(keysMutex);
             if (notify && !pressedKeys.empty() &&
                 std::find(pressedKeys.begin(), pressedKeys.end(), key) != pressedKeys.end())
             {
-                Globals::gGui->onHotKeyReceived(pressedKeys);
-                pressedKeys.clear();
+                const auto keys = std::exchange(pressedKeys, {});
+                lock.unlock();
+                Globals::gGui->onHotKeyReceived(keys);
             }
             else
             {
@@ -103,16 +111,17 @@ namespace Soundux
             {
                 return;
             }
-            if (std::find(pressedKeys.begin(), pressedKeys.end(), key) == pressedKeys.end())
-            {
-                pressedKeys.emplace_back(key);
-            }
-            else
+            std::unique_lock lock(keysMutex);
+            if (std::find(this->pressedKeys.begin(), this->pressedKeys.end(), key) != this->pressedKeys.end())
             {
                 return;
             }
+            this->pressedKeys.emplace_back(key);
+            const auto pressedKeys = this->pressedKeys;
+            lock.unlock();
 
-            if (notify)
+            //* Don't play sounds while the user writes in one of our own text fields
+            if (notify || typing)
             {
                 return;
             }
@@ -121,6 +130,12 @@ namespace Soundux
                                                            isCloseMatch(pressedKeys, Globals::gSettings.stopHotkey)))
             {
                 Globals::gGui->stopSounds();
+                return;
+            }
+
+            if (!Globals::gSettings.pauseHotkey.empty() && isCloseMatch(pressedKeys, Globals::gSettings.pauseHotkey))
+            {
+                Globals::gGui->onPauseHotkey();
                 return;
             }
 

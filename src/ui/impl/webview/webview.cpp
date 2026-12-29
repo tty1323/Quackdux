@@ -1,4 +1,5 @@
 #include "webview.hpp"
+#include <process.hpp>
 #include <core/global/globals.hpp>
 #include <cstdint>
 #include <fancy.hpp>
@@ -83,6 +84,60 @@ namespace Soundux::Objects
     {
         webview->show();
     }
+#if defined(__linux__)
+    static std::string pactl(std::vector<std::string> arguments)
+    {
+        std::string output;
+        arguments.insert(arguments.begin(), {"/usr/bin/env", "pactl"});
+        TinyProcessLib::Process process(
+            arguments, "", [&](const char *data, std::size_t size) { output.append(data, size); },
+            [](const char *, std::size_t) {});
+        if (process.get_exit_status() != 0)
+        {
+            Fancy::fancy.logTime().warning() << "pactl " << arguments.at(2) << " failed" << std::endl;
+            return "";
+        }
+        return output;
+    }
+    static nlohmann::json getDevices()
+    {
+        const auto list = [](const std::string &type) {
+            auto rtn = nlohmann::json::array();
+            const auto devices = nlohmann::json::parse(pactl({"-f", "json", "list", type}), nullptr, false);
+            if (!devices.is_array())
+            {
+                return rtn;
+            }
+            for (const auto &device : devices)
+            {
+                const auto id = device.value("name", "");
+                const std::string monitor = ".monitor";
+                const bool isMonitor =
+                    id.size() > monitor.size() && id.compare(id.size() - monitor.size(), monitor.size(), monitor) == 0;
+                if (!id.empty() && !isMonitor && id.find("soundux_sink") == std::string::npos)
+                {
+                    rtn.push_back({{"id", id}, {"name", device.value("description", id)}});
+                }
+            }
+            return rtn;
+        };
+
+        auto source = pactl({"get-default-source"});
+        source.erase(source.find_last_not_of("\r\n ") + 1);
+        return {{"sinks", list("sinks")}, {"sources", list("sources")}, {"source", source}};
+    }
+    //* No shell involved, so special characters in names are harmless. Runs detached to not freeze the window
+    static void openExternally(const std::string &target)
+    {
+        std::thread([target] {
+            TinyProcessLib::Process process(std::vector<std::string>{"/usr/bin/env", "xdg-open", target});
+            if (process.get_exit_status() != 0)
+            {
+                Fancy::fancy.logTime().warning() << "Failed to open " << target << std::endl;
+            }
+        }).detach();
+    }
+#endif
     void WebView::exposeFunctions()
     {
         webview->expose(Webview::Function("getSettings", []() { return Globals::gSettings; }));
@@ -141,9 +196,29 @@ namespace Soundux::Objects
             "moveTabs", [this](const std::vector<int> &newOrder) { return changeTabOrder(newOrder); }));
         webview->expose(Webview::Function("markFavorite", [this](const std::uint32_t &id, bool favorite) {
             Globals::gData.markFavorite(id, favorite);
+            saveConfig();
             return Globals::gData.getFavoriteIds();
         }));
         webview->expose(Webview::Function("getFavorites", [this] { return Globals::gData.getFavoriteIds(); }));
+        webview->expose(Webview::Function(
+            "moveSound", [this](std::uint32_t id, std::uint32_t tab) { return moveSound(id, tab); }));
+        webview->expose(Webview::Function("importDropped", [this](std::uint32_t tab) {
+#if defined(__linux__)
+            return importFiles(tab, webview->takeDroppedFiles());
+#else
+            return false;
+#endif
+        }));
+        webview->expose(Webview::Function("setTyping", [](bool state) { Globals::gHotKeys.setTyping(state); }));
+        webview->expose(Webview::AsyncFunction(
+            "getDurations", [](const Webview::Promise &promise, const std::vector<std::string> &paths) {
+                std::map<std::string, std::uint64_t> durations;
+                for (const auto &path : paths)
+                {
+                    durations.emplace(path, Audio::getDuration(path));
+                }
+                promise.resolve(durations);
+            }));
         webview->expose(Webview::Function("isYoutubeDLAvailable", []() { return Globals::gYtdl.available(); }));
         webview->expose(
             Webview::AsyncFunction("getYoutubeDLInfo", [this](Webview::Promise promise, const std::string &url) {
@@ -245,24 +320,28 @@ namespace Soundux::Objects
 #endif
 #if defined(__linux__)
         webview->expose(Webview::Function("openUrl", [](const std::string &url) {
-            if (system(("xdg-open \"" + url + "\"").c_str()) != 0) // NOLINT
-            {
-                Fancy::fancy.logTime().warning() << "Failed to open url " << url << std::endl;
-            }
+            openExternally(url);
         }));
         webview->expose(Webview::Function("openFolder", [](const std::uint32_t &id) {
             auto tab = Globals::gData.getTab(id);
             if (tab)
             {
-                if (system(("xdg-open \"" + tab->path + "\"").c_str()) != 0) // NOLINT
-                {
-                    Fancy::fancy.logTime().warning() << "Failed to open folder " << tab->path << std::endl;
-                }
+                openExternally(tab->path);
             }
             else
             {
                 Fancy::fancy.logTime().warning() << "Failed to find tab with id " << id << std::endl;
             }
+        }));
+        webview->expose(Webview::AsyncFunction(
+            "getDevices", [](const Webview::Promise &promise) { promise.resolve(getDevices()); }));
+        webview->expose(Webview::Function("setMicrophone", [this](const std::string &name) {
+            if (Globals::gSettings.muteDuringPlayback && !Globals::gAudio.getPlayingSounds().empty())
+            {
+                //* Otherwise the previous microphone would stay muted
+                stopSounds(true);
+            }
+            pactl({"set-default-source", name});
         }));
         webview->expose(Webview::Function("getOutputs", [this]() { return getOutputs(); }));
         webview->expose(Webview::Function("getPlayback", [this]() { return getPlayback(); }));
@@ -408,6 +487,13 @@ namespace Soundux::Objects
         if (sound.playbackDevice.isDefault)
         {
             webview->callFunction<void>(Webview::JavaScriptFunction("window.finishSound", sound));
+        }
+    }
+    void WebView::onPauseHotkey()
+    {
+        if (!Globals::gAudio.getPlayingSounds().empty())
+        {
+            webview->callFunction<void>(Webview::JavaScriptFunction("window.sxPaused", toggleSoundPlayback()));
         }
     }
     void WebView::onSoundPlayed(const PlayingSound &sound)

@@ -1,4 +1,5 @@
 #pragma once
+#include <filesystem>
 #include <core/objects/settings.hpp>
 #include <helper/audio/audio.hpp>
 #if defined(__linux__)
@@ -73,6 +74,9 @@ namespace Soundux
 
           protected:
             virtual std::vector<Tab> addTab();
+            std::vector<Tab> addFolder(const std::filesystem::path &);
+            bool importFiles(const std::uint32_t &, const std::vector<std::string> &);
+            bool moveSound(const std::uint32_t &, const std::uint32_t &);
             virtual std::vector<Tab> removeTab(const std::uint32_t &);
             virtual std::optional<Tab> refreshTab(const std::uint32_t &);
             virtual std::vector<Tab> changeTabOrder(const std::vector<int> &);
@@ -103,6 +107,7 @@ namespace Soundux
             virtual void onAdminRequired() = 0;
             virtual void onSettingsChanged() = 0;
             virtual void onSwitchOnConnectDetected(bool) = 0;
+            virtual void onPauseHotkey();
             virtual void onSoundPlayed(const PlayingSound &);
             virtual void onError(const Enums::ErrorCode &) = 0;
             virtual void onSoundFinished(const PlayingSound &);

@@ -35,11 +35,13 @@ namespace Soundux::Objects
         const auto &path = tab.path;
 #endif
 
-        if (std::filesystem::exists(path))
+        std::error_code folderError;
+        if (std::filesystem::directory_iterator it(path, folderError), end; !folderError)
         {
             std::vector<Sound> rtn;
-            for (const auto &entry : std::filesystem::directory_iterator(path))
+            for (; !folderError && it != end; it.increment(folderError))
             {
+                const auto &entry = *it;
                 std::filesystem::path file = entry;
                 if (entry.is_symlink())
                 {
@@ -54,8 +56,9 @@ namespace Soundux::Objects
 
                 auto extension = file.extension().u8string();
                 std::transform(extension.begin(), extension.end(), extension.begin(),
-                               [](char c) { return std::tolower(c); });
-                if (!Audio::isSupported(extension))
+                               [](unsigned char c) { return std::tolower(c); });
+                std::error_code typeError;
+                if (!Audio::isSupported(extension) || !std::filesystem::is_regular_file(file, typeError))
                 {
                     continue;
                 }
@@ -124,7 +127,7 @@ namespace Soundux::Objects
             return rtn;
         }
 
-        Fancy::fancy.logTime().warning() << "Path " >> tab.path << " does not exist" << std::endl;
+        Fancy::fancy.logTime().warning() << "Folder " << tab.path << " can't be read" << std::endl;
         return {};
     }
     std::vector<Tab> Window::addTab()
@@ -155,55 +158,181 @@ namespace Soundux::Objects
 #else
                 const auto &rootPath = path;
 #endif
-                std::vector<Tab> tabs;
                 lastPath = std::filesystem::path(path).parent_path();
 #if defined(_WIN32)
                 std::transform(lastPath.begin(), lastPath.end(), lastPath.begin(),
                                [](wchar_t c) { return c == '/' ? '\\' : c; });
 #endif
-
-                if (!Globals::gData.doesTabExist(rootPath))
-                {
-                    Tab rootTab;
-                    rootTab.path = rootPath;
-                    rootTab.sounds = getTabContent(rootTab);
-                    rootTab.name = std::filesystem::path(rootPath).filename().u8string();
-
-                    tabs.emplace_back(Globals::gData.addTab(std::move(rootTab)));
-                }
-
-                for (const auto &entry : std::filesystem::directory_iterator(path))
-                {
-                    if (entry.is_directory())
-                    {
-                        auto path = entry.path().u8string();
-                        std::transform(path.begin(), path.end(), path.begin(),
-                                       [](char c) { return c == '\\' ? '/' : c; });
-
-                        const std::filesystem::path &subFolder(path);
-
-                        if (!subFolder.empty() && !Globals::gData.doesTabExist(path))
-                        {
-                            Tab subFolderTab;
-                            subFolderTab.path = path;
-                            subFolderTab.sounds = getTabContent(subFolderTab);
-                            subFolderTab.name = subFolder.filename().u8string();
-
-                            if (!subFolderTab.sounds.empty())
-                            {
-                                tabs.emplace_back(Globals::gData.addTab(std::move(subFolderTab)));
-                            }
-                        }
-                    }
-                }
-
-                return tabs;
+                return addFolder(rootPath);
             }
             Fancy::fancy.logTime().warning() << "Selected Folder does not exist!" << std::endl;
             onError(Enums::ErrorCode::FolderDoesNotExist);
         }
 
         return {};
+    }
+    std::vector<Tab> Window::addFolder(const std::filesystem::path &folder)
+    {
+        std::vector<Tab> tabs;
+        const auto add = [&](const std::filesystem::path &path, bool allowEmpty) {
+            if (Globals::gData.doesTabExist(path.u8string()))
+            {
+                return;
+            }
+
+            Tab tab;
+            tab.path = path.u8string();
+            tab.name = path.filename().u8string();
+            tab.sounds = getTabContent(tab);
+            if (allowEmpty || !tab.sounds.empty())
+            {
+                tabs.emplace_back(Globals::gData.addTab(std::move(tab)));
+            }
+        };
+
+        add(folder, true);
+
+        std::error_code error;
+        for (std::filesystem::directory_iterator it(folder, error), end; !error && it != end; it.increment(error))
+        {
+            std::error_code typeError;
+            if (it->is_directory(typeError))
+            {
+                add(it->path(), false);
+            }
+        }
+
+        saveConfig();
+        return tabs;
+    }
+    //* A name that is still free in the folder, so nothing is ever overwritten
+    static std::filesystem::path getFreePath(const std::filesystem::path &folder, const std::filesystem::path &file)
+    {
+        std::error_code error;
+        auto rtn = folder / file.filename();
+        for (int i = 2; std::filesystem::exists(std::filesystem::symlink_status(rtn, error)); i++)
+        {
+            rtn = folder / (file.stem().string() + " (" + std::to_string(i) + ")" + file.extension().string());
+        }
+        return rtn;
+    }
+    bool Window::importFiles(const std::uint32_t &tabId, const std::vector<std::string> &files)
+    {
+        bool success = !files.empty();
+        bool copied = false;
+        const auto target = Globals::gData.getTab(tabId);
+
+        for (const std::filesystem::path file : files)
+        {
+            std::error_code error;
+            if (std::filesystem::is_directory(file, error))
+            {
+                addFolder(file);
+                continue;
+            }
+
+            auto extension = file.extension().u8string();
+            std::transform(extension.begin(), extension.end(), extension.begin(),
+                           [](unsigned char c) { return std::tolower(c); });
+            if (!target || !Audio::isSupported(extension))
+            {
+                success = false;
+                continue;
+            }
+            if (std::filesystem::equivalent(file.parent_path(), target->path, error))
+            {
+                continue;
+            }
+
+            const auto destination = getFreePath(target->path, file);
+            error.clear();
+            std::filesystem::copy_file(file, destination, error);
+            if (error)
+            {
+                Fancy::fancy.logTime().failure()
+                    << "Failed to copy " << file << " to " << destination << ": " << error.message() << std::endl;
+                success = false;
+                continue;
+            }
+            copied = true;
+        }
+
+        if (copied)
+        {
+            refreshTab(tabId);
+            saveConfig();
+        }
+        return success;
+    }
+    bool Window::moveSound(const std::uint32_t &id, const std::uint32_t &tabId)
+    {
+        auto target = Globals::gData.getTab(tabId);
+        const auto tabs = Globals::gData.getTabs();
+        const auto hasSound = [&](const Sound &sound) { return sound.id == id; };
+        const auto source = std::find_if(tabs.begin(), tabs.end(), [&](const Tab &tab) {
+            return std::any_of(tab.sounds.begin(), tab.sounds.end(), hasSound);
+        });
+        if (!target || source == tabs.end() || source->id == tabId)
+        {
+            return false;
+        }
+
+        auto sound = Globals::gData.getSound(id)->get();
+        const std::filesystem::path file = sound.path;
+        std::error_code error;
+
+        if (std::filesystem::equivalent(file.parent_path(), source->path, error))
+        {
+            const auto destination = getFreePath(target->path, file);
+            std::filesystem::rename(file, destination, error);
+            if (error == std::errc::cross_device_link)
+            {
+                error.clear();
+                std::filesystem::copy_file(file, destination, error);
+                if (!error)
+                {
+                    std::filesystem::last_write_time(destination, std::filesystem::last_write_time(file, error), error);
+                    std::filesystem::remove(file, error);
+                }
+            }
+            sound.path = destination.u8string();
+        }
+        else
+        {
+            //* Only a link to the file is inside of the tab, move the link and leave the file alone
+            error = std::make_error_code(std::errc::no_such_file_or_directory);
+            std::error_code listError;
+            for (std::filesystem::directory_iterator it(source->path, listError), end; !listError && it != end;
+                 it.increment(listError))
+            {
+                std::error_code linkError;
+                if (it->is_symlink(linkError) && std::filesystem::equivalent(it->path(), file, linkError))
+                {
+                    const auto link = it->path();
+                    error.clear();
+                    std::filesystem::create_symlink(file, getFreePath(target->path, link), error);
+                    if (!error)
+                    {
+                        std::filesystem::remove(link, error);
+                    }
+                    break;
+                }
+            }
+        }
+
+        if (error)
+        {
+            Fancy::fancy.logTime().failure() << "Failed to move " << file << ": " << error.message() << std::endl;
+            return false;
+        }
+
+        //* getTabContent recognizes sounds by their path, this keeps the hotkey, volume and favorite
+        refreshTab(source->id);
+        target->sounds.emplace_back(sound);
+        target->sounds = getTabContent(*target);
+        Globals::gData.setTab(tabId, *target);
+        saveConfig();
+        return true;
     }
 #if defined(__linux__)
     std::optional<PlayingSound> Window::playSound(const std::uint32_t &id)
@@ -440,6 +569,7 @@ namespace Soundux::Objects
     std::vector<Tab> Window::removeTab(const std::uint32_t &id)
     {
         Globals::gData.removeTabById(id);
+        saveConfig();
         return Globals::gData.getTabs();
     }
     bool Window::stopSound(const std::uint32_t &id)
@@ -602,7 +732,8 @@ namespace Soundux::Objects
                 {
                     if (!settings.outputs.empty() && !Globals::gAudio.getPlayingSounds().empty())
                     {
-                        if (!Globals::gAudioBackend->inputSoundTo(Globals::gAudioBackend->getRecordingApp(outputApp)))
+                        if (!Globals::gAudioBackend->inputSoundTo(Globals::gAudioBackend->getRecordingApp(outputApp)) &&
+                            !Globals::gAudioBackend->waitForApp(outputApp))
                         {
                             onError(Enums::ErrorCode::FailedToMoveToSink);
                         }
@@ -707,9 +838,13 @@ namespace Soundux::Objects
 
         for (auto tabId : newOrder)
         {
-            newTabs.emplace_back(*Globals::gData.getTab(tabId));
+            if (auto tab = Globals::gData.getTab(tabId); tab)
+            {
+                newTabs.emplace_back(*tab);
+            }
         }
         Globals::gData.setTabs(newTabs);
+        saveConfig();
         return Globals::gData.getTabs();
     }
 #if defined(__linux__)
@@ -934,6 +1069,10 @@ namespace Soundux::Objects
             }
         }
 #endif
+    }
+    void Window::onPauseHotkey()
+    {
+        toggleSoundPlayback();
     }
     void Window::onSoundPlayed([[maybe_unused]] const PlayingSound &sound)
     {

@@ -17,8 +17,10 @@ namespace Soundux
 
             std::vector<int> pushToTalkKeys;
             std::vector<int> stopHotkey;
+            std::vector<int> pauseHotkey;
 
             std::vector<std::string> outputs;
+            std::string playbackDevice; //* Where the user listens, empty follows the system
             std::uint32_t selectedTab = 0;
 
             int remoteVolume = 100;
