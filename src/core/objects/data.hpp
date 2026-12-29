@@ -35,6 +35,7 @@ namespace Soundux
 
             std::optional<Tab> getTab(const std::uint32_t &) const;
             std::optional<std::reference_wrapper<Sound>> getSound(const std::uint32_t &);
+            std::optional<Sound> copySound(const std::uint32_t &); //* Safe to use from any thread
 
             std::vector<Sound> getFavorites();
             std::vector<std::uint32_t> getFavoriteIds();

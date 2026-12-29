@@ -194,10 +194,10 @@ index 5ef859d..5b5b581 100644
 \ No newline at end of file
 diff --git a/js/fork.js b/js/fork.js
 new file mode 100644
-index 0000000..973dd48
+index 0000000..a562f59
 --- /dev/null
 +++ b/js/fork.js
-@@ -0,0 +1,202 @@
+@@ -0,0 +1,211 @@
 +/* Soundux Fork: contagem, filtros e separação dos sons */
 +(function () {
 +  var TXT = {
@@ -210,8 +210,8 @@ index 0000000..973dd48
 +      pauseKey: 'Pause hotkey', pause: 'Pause', resume: 'Resume', moveTo: 'Move to', copyTo: 'Drop to copy to', added: 'Tab added:', moved: 'Moved to', copied: 'Copied to', moveFail: 'This sound could not be moved.', copyFail: 'Some files were not added. Use sounds, videos or folders.', secSound: 'Sound', secKeys: 'Hotkeys', secLook: 'Appearance', secApp: 'Application', listen: 'Listen on', mic: 'Microphone (changes the whole system)', sysDefault: 'System default', offline: 'disconnected',
 +      newTab: 'Drop a folder to create a tab' }
 +  };
-+  var F, lang = 'en';
-+  var t = function (k) { return TXT[lang][k]; };
++  var F, i18n = null;
++  var t = function (k) { return TXT[i18n && String(i18n.locale).toLowerCase().indexOf('pt') === 0 ? 'pt' : 'en'][k]; };
 +  var plain = function (s) { return s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase(); };
 +  var ext = function (s) { return (s.path.split('.').pop() || '').toLowerCase(); };
 +  var hasKey = function (s) { return !!(s.hotkeys && s.hotkeys.length); };
@@ -257,12 +257,12 @@ index 0000000..973dd48
 +    return window.getTabs().then(function (tabs) { window.sxStore.commit('setTabs', tabs); return window.sxStore.dispatch('getFavorites'); });
 +  };
 +  var note, noteTimer;
-+  var say = function (text, stay) {
++  var say = function (text) {
 +    if (!note) { note = document.createElement('div'); note.className = 'sx-note'; note.setAttribute('role', 'status'); document.getElementById('app').appendChild(note); }
 +    clearTimeout(noteTimer);
 +    note.textContent = text;
 +    note.classList.toggle('sx-show', !!text);
-+    if (text && !stay) noteTimer = setTimeout(function () { note.classList.remove('sx-show'); }, 2500);
++    if (text) noteTimer = setTimeout(function () { note.classList.remove('sx-show'); }, 2500);
 +  };
 +  window.sxMove = function (sound, tabId) {
 +    var name = window.sxStore.getters.tabs[tabId].name;
@@ -299,7 +299,7 @@ index 0000000..973dd48
 +    mark(tab && tab.el);
 +    if (files) {
 +      var target = tabs[tab ? tab.id : window.sxStore.getters.activeTabIndex];
-+      say(target ? t('copyTo') + ' ' + target.name : t('newTab'), true);
++      say(target ? t('copyTo') + ' ' + target.name : t('newTab'));
 +    }
 +    if (files || tab) { e.preventDefault(); e.dataTransfer.dropEffect = files ? 'copy' : 'move'; }
 +  }, true);
@@ -332,14 +332,23 @@ index 0000000..973dd48
 +    F = Vue.observable({ tab: null, q: '', type: '', fav: false, key: false, group: saved, length: {} });
 +
 +    /* Os atalhos globais não podem disparar enquanto se escreve */
-+    var typing = function (on) { if (window.setTyping) window.setTyping(on); };
++    var typingTimer;
++    var typing = function (on) {
++      clearInterval(typingTimer);
++      if (window.setTyping) window.setTyping(on);
++      /* Um campo que some da tela nem sempre avisa que perdeu o foco */
++      if (on) typingTimer = setInterval(function () { if (!document.hasFocus() || !writable(document.activeElement)) typing(false); }, 500);
++    };
 +    var writable = function (el) { return !!el && el.matches('input:not([readonly]):not([type=checkbox]),textarea'); };
++    /* Escrever num campo não pode acionar as teclas da janela (espaço, setas, launchpad) */
++    document.body.addEventListener('keydown', function (e) { if (writable(e.target) && !e.ctrlKey) e.stopPropagation(); });
 +    document.addEventListener('focusin', function (e) { typing(writable(e.target)); });
 +    document.addEventListener('focusout', function () { typing(false); });
 +    window.addEventListener('blur', function () { typing(false); });
 +    window.addEventListener('focus', function () { typing(writable(document.activeElement)); });
 +
 +    Vue.component('SxPause', { render: function (h) {
++      i18n = this.$i18n;
 +      var playing = this.$store.getters.currentPlayingSounds, paused = playing.some(function (s) { return s.paused; });
 +      var label = t(paused ? 'resume' : 'pause');
 +      return h('button', { class: 'sx-pause', attrs: { type: 'button', title: label, 'aria-label': label, disabled: !playing.length }, on: { click: function () {
@@ -367,7 +376,7 @@ index 0000000..973dd48
 +        } }
 +      },
 +      render: function (h) {
-+        lang = String(this.$i18n.locale).toLowerCase().indexOf('pt') === 0 ? 'pt' : 'en';
++        i18n = this.$i18n;
 +        var sounds = this.tab.sounds;
 +        if (!sounds.length) return h();
 +        var chip = function (label, count, on, click) {

@@ -1,4 +1,7 @@
 #include "ui.hpp"
+#if defined(__linux__)
+#include <glib.h>
+#endif
 #include <core/global/globals.hpp>
 #include <cstdint>
 #include <fancy.hpp>
@@ -49,7 +52,7 @@ namespace Soundux::Objects
                     file = std::filesystem::canonical(entry.path(), error);
                     if (error)
                     {
-                        Fancy::fancy.logTime().warning() << "Skipping broken link " << entry.path() << std::endl;
+                        Fancy::fancy.logTime().warning() << "Skipping broken link " << entry.path().string() << std::endl;
                         continue;
                     }
                 }
@@ -73,10 +76,23 @@ namespace Soundux::Objects
                 }
                 else
                 {
-                    Fancy::fancy.logTime().warning() << "Failed to read lastWriteTime of " << file << std::endl;
+                    Fancy::fancy.logTime().warning() << "Failed to read lastWriteTime of " << file.string() << std::endl;
                 }
 
                 sound.path = file.u8string();
+#if defined(__linux__)
+                if (!g_utf8_validate(sound.path.c_str(), -1, nullptr))
+                {
+                    //* The interface and the config can only store valid text
+                    Fancy::fancy.logTime().warning() << "Skipping file with a broken name in " << tab.path << std::endl;
+                    continue;
+                }
+#endif
+                if (std::any_of(rtn.begin(), rtn.end(), [&](const auto &item) { return item.path == sound.path; }))
+                {
+                    //* A link to a file that is already in the list
+                    continue;
+                }
 #if defined(_WIN32)
                 std::transform(sound.path.begin(), sound.path.end(), sound.path.begin(),
                                [](char c) { return c == '\\' ? '/' : c; });
@@ -175,6 +191,12 @@ namespace Soundux::Objects
     {
         std::vector<Tab> tabs;
         const auto add = [&](const std::filesystem::path &path, bool allowEmpty) {
+#if defined(__linux__)
+            if (!g_utf8_validate(path.c_str(), -1, nullptr))
+            {
+                return;
+            }
+#endif
             if (Globals::gData.doesTabExist(path.u8string()))
             {
                 return;
@@ -250,7 +272,8 @@ namespace Soundux::Objects
             if (error)
             {
                 Fancy::fancy.logTime().failure()
-                    << "Failed to copy " << file << " to " << destination << ": " << error.message() << std::endl;
+                    << "Failed to copy " << file.string() << " to " << destination.string() << ": " << error.message() << std::endl;
+                std::filesystem::remove(destination, error);
                 success = false;
                 continue;
             }
@@ -277,7 +300,7 @@ namespace Soundux::Objects
             return false;
         }
 
-        auto sound = Globals::gData.getSound(id)->get();
+        auto sound = Globals::gData.copySound(id).value();
         const std::filesystem::path file = sound.path;
         std::error_code error;
 
@@ -293,6 +316,12 @@ namespace Soundux::Objects
                 {
                     std::filesystem::last_write_time(destination, std::filesystem::last_write_time(file, error), error);
                     std::filesystem::remove(file, error);
+                }
+                if (error)
+                {
+                    //* Don't leave a second copy behind when the original can't be moved
+                    std::error_code cleanupError;
+                    std::filesystem::remove(destination, cleanupError);
                 }
             }
             sound.path = destination.u8string();
@@ -322,7 +351,7 @@ namespace Soundux::Objects
 
         if (error)
         {
-            Fancy::fancy.logTime().failure() << "Failed to move " << file << ": " << error.message() << std::endl;
+            Fancy::fancy.logTime().failure() << "Failed to move " << file.string() << ": " << error.message() << std::endl;
             return false;
         }
 
@@ -337,7 +366,7 @@ namespace Soundux::Objects
 #if defined(__linux__)
     std::optional<PlayingSound> Window::playSound(const std::uint32_t &id)
     {
-        auto sound = Globals::gData.getSound(id);
+        auto sound = Globals::gData.copySound(id);
         if (sound)
         {
             if (!Globals::gSettings.allowOverlapping)
@@ -820,8 +849,10 @@ namespace Soundux::Objects
         auto sound = Globals::gData.getSound(id);
         if (sound)
         {
+            auto scopedSounds = Globals::gSounds.scoped();
             sound->get().hotkeys = hotkeys;
             auto rtn = sound->get();
+            scopedSounds.unlock();
 
             saveConfig();
             return rtn;
@@ -1114,9 +1145,13 @@ namespace Soundux::Objects
             }
         }
 
-        auto soundsCopy = groupedSounds.copy();
-        for (const auto &[local, remote] : soundsCopy)
+        for (const auto &sound : Globals::gAudio.getPlayingSounds())
         {
+            if (!sound.playbackDevice.isDefault)
+            {
+                continue;
+            }
+            const auto local = sound.id;
             if (shouldPause)
             {
                 pauseSound(local);

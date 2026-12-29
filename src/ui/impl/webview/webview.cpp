@@ -110,13 +110,17 @@ namespace Soundux::Objects
             }
             for (const auto &device : devices)
             {
-                const auto id = device.value("name", "");
+                const auto text = [&](const char *key, const std::string &fallback) {
+                    const auto value = device.find(key);
+                    return value != device.end() && value->is_string() ? value->get<std::string>() : fallback;
+                };
+                const auto id = text("name", "");
                 const std::string monitor = ".monitor";
                 const bool isMonitor =
                     id.size() > monitor.size() && id.compare(id.size() - monitor.size(), monitor.size(), monitor) == 0;
                 if (!id.empty() && !isMonitor && id.find("soundux_sink") == std::string::npos)
                 {
-                    rtn.push_back({{"id", id}, {"name", device.value("description", id)}});
+                    rtn.push_back({{"id", id}, {"name", text("description", id)}});
                 }
             }
             return rtn;

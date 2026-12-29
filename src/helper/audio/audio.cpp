@@ -125,13 +125,16 @@ namespace Soundux::Objects
 #if defined(__linux__)
     static bool outputExists(const ma_device_id &id)
     {
-        static std::mutex mutex;
-        static ma_context context;
-        static const bool ready = ma_context_init(nullptr, 0, nullptr, &context) == MA_SUCCESS;
-
-        std::lock_guard lock(mutex);
+        //* Not kept around, it would stay disconnected after a restart of the sound server
+        ma_context context;
+        if (ma_context_init(nullptr, 0, nullptr, &context) != MA_SUCCESS)
+        {
+            return false;
+        }
         ma_device_info info{};
-        return ready && ma_context_get_device_info(&context, ma_device_type_playback, &id, &info) == MA_SUCCESS;
+        const auto result = ma_context_get_device_info(&context, ma_device_type_playback, &id, &info);
+        ma_context_uninit(&context);
+        return result == MA_SUCCESS;
     }
 #endif
     std::optional<PlayingSound> Audio::play(const Objects::Sound &sound,
