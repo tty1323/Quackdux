@@ -13,9 +13,9 @@ namespace Soundux::Objects
         const auto *configPath = std::getenv("XDG_CONFIG_HOME"); // NOLINT
         if (configPath)
         {
-            return std::string(configPath) + "/Soundux/config.json";
+            return std::string(configPath) + "/SounduxNovo/config.json";
         }
-        return std::string(std::getenv("HOME")) + "/.config/Soundux/config.json"; // NOLINT
+        return std::string(std::getenv("HOME")) + "/.config/SounduxNovo/config.json"; // NOLINT
 #elif defined(_WIN32)
         char *buffer;
         std::size_t size;

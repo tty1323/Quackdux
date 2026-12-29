@@ -24,8 +24,8 @@ namespace Soundux::Objects
         Window::setup();
 
         webview =
-            std::make_shared<Webview::Window>("Soundux", Soundux::Globals::gData.width, Soundux::Globals::gData.height);
-        webview->setTitle("Soundux");
+            std::make_shared<Webview::Window>("Soundux Novo", Soundux::Globals::gData.width, Soundux::Globals::gData.height);
+        webview->setTitle("Soundux Novo");
         webview->enableDevTools(std::getenv("SOUNDUX_DEBUG") != nullptr);    // NOLINT
         webview->enableContextMenu(std::getenv("SOUNDUX_DEBUG") != nullptr); // NOLINT
 
@@ -45,6 +45,11 @@ namespace Soundux::Objects
         if (std::filesystem::exists("/app/share/icons/hicolor/256x256/apps/io.github.Soundux.png"))
         {
             iconPath = "/app/share/icons/hicolor/256x256/apps/io.github.Soundux.png";
+        }
+        else if (auto local = std::filesystem::canonical("/proc/self/exe").parent_path() / "soundux.png";
+                 std::filesystem::exists(local))
+        {
+            iconPath = local;
         }
         else if (std::filesystem::exists("/usr/share/pixmaps/soundux.png"))
         {

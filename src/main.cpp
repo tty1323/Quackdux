@@ -56,7 +56,7 @@ int main(int argc, char **arguments)
     }
 
     backward::SignalHandling crashHandler;
-    gGuard = std::make_shared<guardpp::guard>("soundux-guard");
+    gGuard = std::make_shared<guardpp::guard>("soundux-novo-guard");
 
     if (std::find(args.begin(), args.end(), "--help") != args.end() ||
         std::find(args.begin(), args.end(), "-h") != args.end())
@@ -72,7 +72,7 @@ int main(int argc, char **arguments)
     {
         gGuard->reset();
         gGuard.reset();
-        gGuard = std::make_shared<guardpp::guard>("soundux-guard");
+        gGuard = std::make_shared<guardpp::guard>("soundux-novo-guard");
     }
 
     if (auto other_instance = gGuard->other_instance(); other_instance.has_value() && other_instance.value())

@@ -1,7 +1,10 @@
 #if defined(__linux__)
 #include "../backend.hpp"
+#include <atomic>
 #include <map>
+#include <mutex>
 #include <optional>
+#include <thread>
 #include <var_guard.hpp>
 
 #include <pipewire/extensions/metadata.h>
@@ -86,10 +89,26 @@ namespace Soundux
             void onCoreInfo(const pw_core_info *);
 
           private:
-            std::map<std::string, std::vector<std::uint32_t>> soundInputLinks;
+            struct InputLink
+            {
+                std::uint32_t id;
+                std::uint32_t in;
+                std::uint32_t out;
+            };
+
+            //* Apps that should currently receive our sounds, whether or not they are recording right now.
+            std::map<std::string, std::vector<InputLink>> soundInputLinks;
             std::map<std::string, std::vector<std::uint32_t>> passthroughLinks;
 
           private:
+            //* Guards every use of the PipeWire connection, the UI, hotkeys and the watcher run on different threads.
+            std::recursive_mutex mutex;
+            std::thread watcher;
+            std::atomic<bool> stopWatcher = false;
+
+            void watch();
+            bool linkInput(const std::string &app);
+
             void sync();
             bool createNullSink();
             bool deleteLink(std::uint32_t);
@@ -119,6 +138,7 @@ namespace Soundux
 
             bool stopSoundInput() override;
             bool inputSoundTo(std::shared_ptr<RecordingApp> app) override;
+            bool waitForApp(const std::string &app) override;
 
             std::shared_ptr<PlaybackApp> getPlaybackApp(const std::string &app) override;
             std::shared_ptr<RecordingApp> getRecordingApp(const std::string &app) override;

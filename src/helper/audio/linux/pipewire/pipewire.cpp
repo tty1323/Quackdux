@@ -2,6 +2,8 @@
 #include "pipewire.hpp"
 #include "forward.hpp"
 #include <fancy.hpp>
+#include <algorithm>
+#include <chrono>
 #include <memory>
 #include <nlohmann/json.hpp>
 #include <optional>
@@ -77,6 +79,10 @@ namespace Soundux::Objects
             if (const auto *binary = spa_dict_lookup(info->props, "application.process.binary"); binary)
             {
                 self.applicationBinary = binary;
+            }
+            if (self.applicationBinary.empty())
+            {
+                self.applicationBinary = self.name;
             }
         }
     }
@@ -299,6 +305,20 @@ namespace Soundux::Objects
             {
                 scopedPorts->erase(id);
             }
+
+            for (auto &[nodeId, node] : *scopedNodes)
+            {
+                node.ports.erase(id);
+            }
+
+            for (auto &[app, links] : thiz->soundInputLinks)
+            {
+                links.erase(std::remove_if(links.begin(), links.end(),
+                                           [id](const auto &link) {
+                                               return link.id == id || link.in == id || link.out == id;
+                                           }),
+                            links.end());
+            }
         }
     }
 
@@ -348,11 +368,24 @@ namespace Soundux::Objects
             Fancy::fancy.logTime().warning() << "Failed to retrieve default microphone" << std::endl;
         }
 
-        return createNullSink();
+        if (!createNullSink())
+        {
+            return false;
+        }
+
+        watcher = std::thread([this] { watch(); });
+        return true;
     }
 
     void PipeWire::destroy()
     {
+        stopWatcher = true;
+        if (watcher.joinable())
+        {
+            watcher.join();
+        }
+
+        std::lock_guard lock(mutex);
         PipeWireApi::proxy_destroy(reinterpret_cast<pw_proxy *>(registry));
         PipeWireApi::core_disconnect(core);
         PipeWireApi::context_destroy(context);
@@ -446,6 +479,7 @@ namespace Soundux::Objects
 
     std::vector<std::shared_ptr<RecordingApp>> PipeWire::getRecordingApps()
     {
+        std::lock_guard lock(mutex);
         sync();
         std::vector<std::shared_ptr<RecordingApp>> rtn;
 
@@ -481,6 +515,7 @@ namespace Soundux::Objects
 
     std::vector<std::shared_ptr<PlaybackApp>> PipeWire::getPlaybackApps()
     {
+        std::lock_guard lock(mutex);
         sync();
         std::vector<std::shared_ptr<PlaybackApp>> rtn;
 
@@ -516,10 +551,11 @@ namespace Soundux::Objects
 
     std::shared_ptr<PlaybackApp> PipeWire::getPlaybackApp(const std::string &app)
     {
+        std::lock_guard lock(mutex);
         auto scopedNodes = nodes.scoped();
         for (const auto &[nodeId, node] : *scopedNodes)
         {
-            if (node.applicationBinary == app)
+            if (node.applicationBinary == app || node.name == app)
             {
                 PipeWirePlaybackApp app;
                 app.pid = node.pid;
@@ -535,10 +571,11 @@ namespace Soundux::Objects
 
     std::shared_ptr<RecordingApp> PipeWire::getRecordingApp(const std::string &app)
     {
+        std::lock_guard lock(mutex);
         auto scopedNodes = nodes.scoped();
         for (const auto &[nodeId, node] : *scopedNodes)
         {
-            if (node.applicationBinary == app)
+            if (node.applicationBinary == app || node.name == app)
             {
                 PipeWireRecordingApp app;
                 app.pid = node.pid;
@@ -568,6 +605,7 @@ namespace Soundux::Objects
 
     bool PipeWire::muteInput(bool state)
     {
+        std::lock_guard lock(mutex);
         // TODO(pipewire): Research if it's possible to mute the device instead of the node.
         auto copy = nodes.copy();
         for (const auto &node : copy)
@@ -608,90 +646,121 @@ namespace Soundux::Objects
         return false;
     }
 
-    bool PipeWire::inputSoundTo(std::shared_ptr<RecordingApp> app)
+    bool PipeWire::linkInput(const std::string &app)
     {
-        if (!app)
-        {
-            Fancy::fancy.logTime().warning() << "Invalid app" << std::endl;
-            return false;
-        }
-        if (soundInputLinks.count(app->application))
-        {
-            return true;
-        }
-
-        auto pipeWireApp = std::dynamic_pointer_cast<PipeWireRecordingApp>(app);
-        if (!pipeWireApp)
-        {
-            Fancy::fancy.logTime().warning() << "Supplied app was not a Recording App" << std::endl;
-            return false;
-        }
-
-        bool success = false;
         auto nodes = this->nodes.copy();
         auto ports = this->ports.copy();
-
-        if (!soundInputLinks.count(app->application))
-        {
-            soundInputLinks.emplace(app->application, std::vector<std::uint32_t>{});
-        }
+        auto &links = soundInputLinks[app];
 
         for (const auto &[nodeId, node] : nodes)
         {
-            if (node.applicationBinary != app->application)
+            if (node.isMonitor || (node.applicationBinary != app && node.name != app))
                 continue;
 
             for (const auto &[portId, port] : ports)
             {
-                if (port.direction == SPA_DIRECTION_OUTPUT && port.portAlias.find("soundux") != std::string::npos)
+                if (port.direction != SPA_DIRECTION_OUTPUT || port.portAlias.find("soundux_sink") == std::string::npos)
+                    continue;
+
+                for (const auto &[nodePortId, nodePort] : node.ports)
                 {
-                    for (const auto &[nodePortId, nodePort] : node.ports)
+                    if (nodePort.direction != SPA_DIRECTION_INPUT || nodePort.side == Side::UNDEFINED ||
+                        port.side == Side::UNDEFINED)
+                        continue;
+
+                    if (nodePort.side != port.side && nodePort.side != Side::MONO)
+                        continue;
+
+                    const auto in = nodePortId;
+                    const auto out = portId;
+                    if (std::any_of(links.begin(), links.end(),
+                                    [&](const auto &link) { return link.in == in && link.out == out; }))
+                        continue;
+
+                    if (auto link = linkPorts(in, out); link)
                     {
-                        if (nodePort.direction == SPA_DIRECTION_INPUT)
-                        {
-                            if (nodePort.side == Side::UNDEFINED || port.side == Side::UNDEFINED)
-                                continue;
-
-                            if (nodePort.side == port.side || nodePort.side == Side::MONO)
-                            {
-                                auto link = linkPorts(nodePortId, portId);
-
-                                if (link)
-                                {
-                                    success = true;
-                                    soundInputLinks.at(app->application).emplace_back(*link);
-                                }
-                            }
-                        }
+                        links.push_back({static_cast<std::uint32_t>(*link), in, out});
+                        Fancy::fancy.logTime().message() << "Sending sounds to " << app << std::endl;
                     }
                 }
             }
         }
 
-        if (!success)
+        return !links.empty();
+    }
+
+    bool PipeWire::inputSoundTo(std::shared_ptr<RecordingApp> app)
+    {
+        std::lock_guard lock(mutex);
+        if (!app)
         {
-            Fancy::fancy.logTime().warning() << "Could not find ports for app " << app->application << std::endl;
+            Fancy::fancy.logTime().warning() << "Invalid app" << std::endl;
+            return false;
         }
 
-        return success;
+        sync();
+        if (!linkInput(app->application))
+        {
+            Fancy::fancy.logTime().warning() << "Could not find ports for app " << app->application << std::endl;
+            soundInputLinks.erase(app->application);
+            return false;
+        }
+
+        return true;
+    }
+
+    bool PipeWire::waitForApp(const std::string &app)
+    {
+        std::lock_guard lock(mutex);
+        soundInputLinks[app];
+        return true;
+    }
+
+    void PipeWire::watch()
+    {
+        while (!stopWatcher)
+        {
+            std::this_thread::sleep_for(std::chrono::milliseconds(300));
+
+            std::lock_guard lock(mutex);
+            if (stopWatcher || soundInputLinks.empty())
+                continue;
+
+            //* Picks up apps that (re)opened their microphone, removed links are dropped in `onGlobalRemoved`
+            sync();
+
+            std::vector<std::string> apps;
+            for (const auto &[app, links] : soundInputLinks)
+            {
+                apps.emplace_back(app);
+            }
+            for (const auto &app : apps)
+            {
+                linkInput(app);
+            }
+        }
     }
 
     bool PipeWire::stopSoundInput()
     {
-        for (const auto &[appBinary, links] : soundInputLinks)
+        std::lock_guard lock(mutex);
+        auto inputLinks = std::move(soundInputLinks);
+        soundInputLinks.clear();
+
+        for (const auto &[app, links] : inputLinks)
         {
-            for (const auto &id : links)
+            for (const auto &link : links)
             {
-                deleteLink(id);
+                deleteLink(link.id);
             }
         }
-        soundInputLinks.clear();
 
         return true;
     }
 
     bool PipeWire::passthroughFrom(std::shared_ptr<PlaybackApp> app)
     {
+        std::lock_guard lock(mutex);
         if (!app)
         {
             Fancy::fancy.logTime().warning() << "Invalid app" << std::endl;
@@ -756,6 +825,7 @@ namespace Soundux::Objects
 
     std::set<std::string> PipeWire::currentlyInputApps()
     {
+        std::lock_guard lock(mutex);
         std::set<std::string> rtn;
         for (const auto &[app, links] : soundInputLinks)
         {
@@ -766,6 +836,7 @@ namespace Soundux::Objects
     }
     std::set<std::string> PipeWire::currentlyPassedThrough()
     {
+        std::lock_guard lock(mutex);
         std::set<std::string> rtn;
         for (const auto &[app, links] : passthroughLinks)
         {
@@ -777,6 +848,7 @@ namespace Soundux::Objects
 
     bool PipeWire::stopPassthrough(const std::string &app)
     {
+        std::lock_guard lock(mutex);
         if (passthroughLinks.find(app) != passthroughLinks.end())
         {
             for (const auto &id : passthroughLinks.at(app))
@@ -796,6 +868,7 @@ namespace Soundux::Objects
 
     bool PipeWire::stopAllPassthrough()
     {
+        std::lock_guard lock(mutex);
         for (const auto &[appBinary, links] : passthroughLinks)
         {
             for (const auto &id : links)

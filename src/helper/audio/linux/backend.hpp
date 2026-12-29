@@ -49,6 +49,11 @@ namespace Soundux
 
             virtual bool stopSoundInput() = 0;
             virtual bool inputSoundTo(std::shared_ptr<RecordingApp>) = 0;
+            //* Route sounds to the app as soon as it starts recording. Returns false if the backend can't do that.
+            virtual bool waitForApp(const std::string &)
+            {
+                return false;
+            }
 
             virtual std::shared_ptr<PlaybackApp> getPlaybackApp(const std::string &) = 0;
             virtual std::shared_ptr<RecordingApp> getRecordingApp(const std::string &) = 0;

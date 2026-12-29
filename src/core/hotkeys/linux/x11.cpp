@@ -7,6 +7,14 @@
 #include <X11/extensions/XInput2.h>
 #include <X11/extensions/XTest.h>
 #include <chrono>
+#include <cstring>
+#include <fcntl.h>
+#include <filesystem>
+#include <linux/input.h>
+#include <map>
+#include <poll.h>
+#include <sys/ioctl.h>
+#include <unistd.h>
 #include <cstdlib>
 #include <fancy.hpp>
 #include <thread>
@@ -16,6 +24,115 @@ using namespace std::chrono_literals;
 namespace Soundux::Objects
 {
     Display *display;
+
+    namespace
+    {
+        //* Reads the keyboards directly, X11 only sees keys while an X11 window is focused when running on Wayland.
+        class EvdevReader
+        {
+            std::map<std::string, int> devices;
+
+            static bool hasKeys(int fd)
+            {
+                unsigned char types[EV_MAX / 8 + 1] = {};
+                return ioctl(fd, EVIOCGBIT(0, sizeof(types)), types) >= 0 && (types[EV_KEY / 8] & (1 << (EV_KEY % 8)));
+            }
+
+            //* Same numbering as X11 so that hotkeys which are already configured keep working
+            static int toX11(int code)
+            {
+                switch (code)
+                {
+                case BTN_LEFT:
+                    return 1;
+                case BTN_MIDDLE:
+                    return 2;
+                case BTN_RIGHT:
+                    return 3;
+                case BTN_SIDE:
+                    return 8;
+                case BTN_EXTRA:
+                    return 9;
+                default:
+                    return code < BTN_MISC ? code + 8 : 0;
+                }
+            }
+
+          public:
+            EvdevReader() = default;
+            EvdevReader(const EvdevReader &) = delete;
+            EvdevReader &operator=(const EvdevReader &) = delete;
+            ~EvdevReader()
+            {
+                for (const auto &[path, fd] : devices)
+                    close(fd);
+            }
+
+            bool scan()
+            {
+                std::error_code error;
+                for (const auto &entry : std::filesystem::directory_iterator("/dev/input", error))
+                {
+                    const auto path = entry.path().string();
+                    if (path.find("/event") == std::string::npos || devices.count(path))
+                        continue;
+
+                    const int fd = open(path.c_str(), O_RDONLY | O_NONBLOCK | O_CLOEXEC); // NOLINT
+                    if (fd < 0)
+                        continue;
+
+                    if (hasKeys(fd))
+                        devices.emplace(path, fd);
+                    else
+                        close(fd);
+                }
+                return !devices.empty();
+            }
+
+            template <typename Down, typename Up> void read(int timeout, Down &&down, Up &&up)
+            {
+                std::vector<pollfd> fds;
+                for (const auto &[path, fd] : devices)
+                    fds.push_back({fd, POLLIN, 0});
+
+                if (poll(fds.data(), fds.size(), timeout) <= 0)
+                    return;
+
+                for (const auto &item : fds)
+                {
+                    if (item.revents == 0)
+                        continue;
+
+                    input_event event{};
+                    ssize_t size = 0;
+                    while ((size = ::read(item.fd, &event, sizeof(event))) == sizeof(event))
+                    {
+                        const auto key = event.type == EV_KEY ? toX11(event.code) : 0;
+                        if (key <= 1)
+                            continue;
+                        if (event.value == 1)
+                            down(key);
+                        else if (event.value == 0)
+                            up(key);
+                    }
+
+                    if (size == 0 || (size < 0 && errno != EAGAIN && errno != EINTR))
+                    {
+                        for (auto it = devices.begin(); it != devices.end(); ++it)
+                        {
+                            if (it->second == item.fd)
+                            {
+                                close(it->second);
+                                devices.erase(it);
+                                break;
+                            }
+                        }
+                    }
+                }
+            }
+        };
+    } // namespace
+
     void Hotkeys::listen()
     {
         auto *displayenv = std::getenv("DISPLAY"); // NOLINT
@@ -35,6 +152,26 @@ namespace Soundux::Objects
             Fancy::fancy.logTime().message() << "Using DISPLAY " << displayenv << std::endl;
         }
         display = x11Display;
+
+        if (EvdevReader reader; reader.scan())
+        {
+            Fancy::fancy.logTime().message() << "Reading hotkeys directly from the keyboard" << std::endl;
+
+            auto lastScan = std::chrono::steady_clock::now();
+            while (!kill)
+            {
+                reader.read(
+                    200, [this](int key) { onKeyDown(key); }, [this](int key) { onKeyUp(key); });
+
+                if (std::chrono::steady_clock::now() - lastScan > 3s)
+                {
+                    reader.scan();
+                    lastScan = std::chrono::steady_clock::now();
+                }
+            }
+            return;
+        }
+        Fancy::fancy.logTime().warning() << "No access to /dev/input, falling back to X11 hotkeys" << std::endl;
 
         int major_op = 0, event_rtn = 0, ext_rtn = 0;
         if (!XQueryExtension(display, "XInputExtension", &major_op, &event_rtn, &ext_rtn))
@@ -89,7 +226,7 @@ namespace Soundux::Objects
             }
             else
             {
-                std::this_thread::sleep_for(100ms);
+                std::this_thread::sleep_for(10ms);
             }
         }
     }

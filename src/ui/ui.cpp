@@ -247,6 +247,11 @@ namespace Soundux::Objects
                         {
                             moveSuccess = true;
                         }
+                        else if (Globals::gAudioBackend->waitForApp(outputApp))
+                        {
+                            //* The microphone of the app is closed, we'll connect once it opens
+                            moveSuccess = true;
+                        }
                     }
 
                     if (!moveSuccess)
@@ -824,6 +829,22 @@ namespace Soundux::Objects
                     }
 
                     uniqueStreams.emplace_back(iconStream);
+                }
+            }
+
+            //* Keep offering the selected apps (and Sober) while their microphone is closed
+            auto remembered = Globals::gSettings.outputs;
+            remembered.emplace_back("Sober");
+            for (const auto &name : remembered)
+            {
+                if (std::none_of(uniqueStreams.begin(), uniqueStreams.end(), [&](const auto &stream) {
+                        return stream->name == name || stream->application == name;
+                    }))
+                {
+                    RecordingApp app;
+                    app.name = name;
+                    app.application = name;
+                    uniqueStreams.emplace_back(std::make_shared<IconRecordingApp>(app));
                 }
             }
         }
