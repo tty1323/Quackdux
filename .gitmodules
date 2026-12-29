@@ -20,18 +20,12 @@
 [submodule "lib/tiny-process-library"]
 	path = lib/tiny-process-library
 	url = https://gitlab.com/eidheim/tiny-process-library.git
-[submodule "lib/cpp-httplib"]
-	path = lib/cpp-httplib
-	url = https://github.com/yhirose/cpp-httplib
 [submodule "lib/traypp"]
 	path = lib/traypp
 	url = https://github.com/Soundux/traypp
 [submodule "deployment/flatpak/shared-modules"]
 	path = deployment/flatpak/shared-modules
 	url = https://github.com/flathub/shared-modules
-[submodule "lib/semver"]
-	path = lib/semver
-	url = https://github.com/Neargye/semver
 [submodule "lib/lockpp"]
 	path = lib/lockpp
 	url = https://github.com/Soundux/lockpp

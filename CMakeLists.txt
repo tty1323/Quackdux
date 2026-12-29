@@ -49,7 +49,6 @@ endif()
 target_compile_definitions(soundux PRIVATE SOUNDUX_VERSION="${FULL_VERSION_STRING}" WNCK_I_KNOW_THIS_IS_UNSTABLE=1)
 target_include_directories(soundux SYSTEM PRIVATE "src")
 target_include_directories(soundux SYSTEM PRIVATE "lib/miniaudio")
-target_include_directories(soundux SYSTEM PRIVATE "lib/semver/include")
 target_include_directories(soundux SYSTEM PRIVATE "lib/fancypp/include")
 target_include_directories(soundux SYSTEM PRIVATE "lib/json/single_include")
 
@@ -89,11 +88,8 @@ if (WIN32)
     set(BROTLI_USE_STATIC_LIBS TRUE)
 endif()
 
-set(HTTPLIB_REQUIRE_OPENSSL ON)
-add_subdirectory(lib/cpp-httplib EXCLUDE_FROM_ALL)
-target_include_directories(soundux SYSTEM PRIVATE "lib/cpp-httplib")
 
-target_link_libraries(soundux PRIVATE webview nfd tiny-process-library tray guardpp httplib lockpp)
+target_link_libraries(soundux PRIVATE webview nfd tiny-process-library tray guardpp lockpp)
 
 if (${EMBED_PATH} STREQUAL "OFF")
     message("Web-content will not be embedded") 
