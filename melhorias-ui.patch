@@ -1,9 +1,9 @@
 diff --git a/css/fork.css b/css/fork.css
 new file mode 100644
-index 0000000..47db062
+index 0000000..7418cfd
 --- /dev/null
 +++ b/css/fork.css
-@@ -0,0 +1,170 @@
+@@ -0,0 +1,174 @@
 +/* Soundux Fork: camada visual por cima da interface original */
 +.theme--dark.v-application{--bg:#17191a;--raise:#212425;--hover:#ffffff0d;--line:#ffffff17;--text:#e9eceb;--soft:#9ba3a0}
 +.theme--light.v-application{--bg:#f7f8f8;--raise:#fff;--hover:#0000000a;--line:#0000001a;--text:#1d2221;--soft:#5d6663}
@@ -174,6 +174,10 @@ index 0000000..47db062
 +.settings-grid .sx-section{grid-column:1/-1;margin-top:14px;padding-bottom:6px;border-bottom:1px solid var(--line);font-size:.95rem;font-weight:500;color:var(--duck)}
 +.settings-grid .sx-section:first-child{margin-top:0}
 +@media(max-width:640px){.settings-grid{grid-template-columns:1fr!important}}
++
++/* Etiqueta que segue o mouse ao mover um som */
++.v-application .sx-grab{position:fixed;left:0;top:0;z-index:300;max-width:260px;padding:7px 14px;border-radius:10px;background:var(--duck);color:#0d1f18;font-size:14px;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;pointer-events:none;box-shadow:0 4px 14px rgba(0,0,0,.35)}
++.sx-dragging,.sx-dragging *{cursor:grabbing!important;user-select:none!important;-webkit-user-select:none!important}
 diff --git a/index.html b/index.html
 index e140659..ee984ac 100644
 --- a/index.html
@@ -194,10 +198,10 @@ index 5ef859d..5b5b581 100644
 \ No newline at end of file
 diff --git a/js/fork.js b/js/fork.js
 new file mode 100644
-index 0000000..a562f59
+index 0000000..e9a5b86
 --- /dev/null
 +++ b/js/fork.js
-@@ -0,0 +1,211 @@
+@@ -0,0 +1,259 @@
 +/* Soundux Fork: contagem, filtros e separação dos sons */
 +(function () {
 +  var TXT = {
@@ -274,6 +278,7 @@ index 0000000..a562f59
 +    window.sxStore.commit('updateSoundPlayback', { currentPlayingSounds: window.sxStore.getters.currentPlayingSounds, paused: paused });
 +  };
 +
++  var writable = function (el) { return !!el && el.matches('input:not([readonly]):not([type=checkbox]),textarea'); };
 +  var dragged = null, over = null;
 +  var mark = function (el) { if (over !== el) { if (over) over.classList.remove('sx-drop'); over = el; if (el) el.classList.add('sx-drop'); } };
 +  var tabAt = function (e) {
@@ -281,43 +286,91 @@ index 0000000..a562f59
 +    return el ? { el: el, id: Array.prototype.indexOf.call(el.parentNode.querySelectorAll('.v-tab'), el) } : null;
 +  };
 +  var hasFiles = function (e) { return dragged === null && Array.prototype.some.call(e.dataTransfer.types, function (x) { return x === 'Files' || x === 'text/uri-list'; }); };
++  /* Mover sons é feito aqui e não com o arrastar do WebKit, que falha no Wayland */
++  var press = null, chip = null;
++  var findSound = function (id) {
++    var found = null;
++    window.sxStore.getters.tabs.forEach(function (tab) { tab.sounds.forEach(function (s) { if (s.id === id) found = s; }); });
++    return found;
++  };
++  var tabUnder = function (e) { var el = document.elementFromPoint(e.clientX, e.clientY); return el && tabAt({ target: el }); };
++  var stopDrag = function () {
++    if (chip) chip.remove();
++    if (dragged !== null) mark(null);
++    document.documentElement.classList.remove('sx-dragging');
++    press = chip = dragged = null;
++  };
++  var swallow = function (e) { e.preventDefault(); e.stopPropagation(); };
++  document.addEventListener('dragstart', function (e) { if (e.target.closest && e.target.closest('[id^="sound-"]')) e.preventDefault(); }, true);
 +  document.addEventListener('pointerdown', function (e) {
-+    var el = e.target.closest && e.target.closest('[id^="sound-"]');
-+    if (el) el.draggable = true;
++    stopDrag();
++    var el = e.button === 0 && e.target.closest && e.target.closest('[id^="sound-"]');
++    var inner = el && e.target.closest('button,input');
++    if (el && (!inner || inner.contains(el))) press = { el: el, id: Number(el.id.slice(6)), x: e.clientX, y: e.clientY };
 +  }, true);
-+  document.addEventListener('dragstart', function (e) {
-+    var el = e.target.closest && e.target.closest('[id^="sound-"]');
-+    if (!el) return;
-+    dragged = Number(el.id.slice(6));
-+    e.dataTransfer.effectAllowed = 'move';
-+    e.dataTransfer.setData('text/plain', el.id);
++  /* Sem isto, arrastar por cima do filtro vira seleção de texto e ele rouba o foco dos atalhos */
++  document.addEventListener('mousedown', function (e) {
++    if (!press) return;
++    e.preventDefault();
++    if (writable(document.activeElement)) document.activeElement.blur();
 +  }, true);
-+  document.addEventListener('dragover', function (e) {
-+    var files = hasFiles(e);
-+    if (dragged === null && !files) return;
++  document.addEventListener('pointermove', function (e) {
++    if (!press) return;
++    if (!(e.buttons & 1)) return stopDrag();
++    if (dragged === null) {
++      if (Math.hypot(e.clientX - press.x, e.clientY - press.y) < 8) return;
++      var sound = findSound(press.id);
++      if (!sound) return stopDrag();
++      dragged = press.id;
++      press.el.dispatchEvent(new Event('mouseleave'));
++      try { document.documentElement.setPointerCapture(e.pointerId); } catch (x) { /* segue sem captura */ }
++      document.documentElement.classList.add('sx-dragging');
++      chip = document.createElement('div');
++      chip.className = 'sx-grab';
++      chip.textContent = sound.name;
++      (document.querySelector('.v-application') || document.body).appendChild(chip);
++    }
++    chip.style.transform = 'translate(' + Math.max(0, Math.min(e.clientX + 14, innerWidth - chip.offsetWidth - 4)) + 'px,' + Math.max(0, Math.min(e.clientY + 14, innerHeight - chip.offsetHeight - 4)) + 'px)';
++    var tab = tabUnder(e);
++    mark(tab && tab.el);
++  }, true);
++  document.addEventListener('pointerup', function (e) {
++    if (dragged === null) { press = null; return; }
++    var tab = tabUnder(e), sound = dragged;
++    stopDrag();
++    /* O soltar também conta como clique, e tocaria o som */
++    document.addEventListener('click', swallow, true);
++    setTimeout(function () { document.removeEventListener('click', swallow, true); }, 50);
++    var target = tab && window.sxStore.getters.tabs[tab.id];
++    if (target && !target.sounds.some(function (s) { return s.id === sound; })) window.sxMove(sound, tab.id);
++  }, true);
++  document.addEventListener('pointercancel', stopDrag, true);
++  window.addEventListener('blur', stopDrag);
++  window.addEventListener('keydown', function (e) { if (e.key === 'Escape' && dragged !== null) { swallow(e); stopDrag(); } }, true);
++
++  var fileOver = function (e) {
++    if (!hasFiles(e)) return;
 +    var tab = tabAt(e), tabs = window.sxStore.getters.tabs;
 +    mark(tab && tab.el);
-+    if (files) {
-+      var target = tabs[tab ? tab.id : window.sxStore.getters.activeTabIndex];
-+      say(target ? t('copyTo') + ' ' + target.name : t('newTab'));
-+    }
-+    if (files || tab) { e.preventDefault(); e.dataTransfer.dropEffect = files ? 'copy' : 'move'; }
-+  }, true);
++    var target = tabs[tab ? tab.id : window.sxStore.getters.activeTabIndex];
++    say(target ? t('copyTo') + ' ' + target.name : t('newTab'));
++    e.preventDefault();
++    e.dataTransfer.dropEffect = 'copy';
++  };
++  /* Ao trocar de elemento o WebKit só manda dragenter, e o dragover fica para o próximo movimento */
++  document.addEventListener('dragenter', fileOver, true);
++  document.addEventListener('dragover', fileOver, true);
 +  document.addEventListener('dragleave', function (e) { if (!e.relatedTarget && dragged === null) { mark(null); say(''); } }, true);
-+  document.addEventListener('dragend', function () { dragged = null; mark(null); }, true);
 +  document.addEventListener('drop', function (e) {
-+    var files = hasFiles(e), tab = tabAt(e), sound = dragged;
-+    if (!files && sound === null) return;
++    if (!hasFiles(e)) return;
++    var tab = tabAt(e);
 +    e.preventDefault();
 +    e.stopPropagation();
 +    mark(null);
-+    dragged = null;
-+    if (files) {
-+      var id = tab ? tab.id : window.sxStore.getters.activeTabIndex, target = window.sxStore.getters.tabs[id], before = window.sxStore.getters.tabs.length;
-+      window.importDropped(id).then(function (ok) {
-+        return reload().then(function () { var added = window.sxStore.getters.tabs[before]; say(!ok ? t('copyFail') : added ? t('added') + ' ' + added.name : target ? t('copied') + ' ' + target.name : ''); });
-+      });
-+    } else if (tab && !window.sxStore.getters.tabs[tab.id].sounds.some(function (s) { return s.id === sound; })) window.sxMove(sound, tab.id);
++    var id = tab ? tab.id : window.sxStore.getters.activeTabIndex, target = window.sxStore.getters.tabs[id], before = window.sxStore.getters.tabs.length;
++    window.importDropped(id).then(function (ok) {
++      return reload().then(function () { var added = window.sxStore.getters.tabs[before]; say(!ok ? t('copyFail') : added ? t('added') + ' ' + added.name : target ? t('copied') + ' ' + target.name : ''); });
++    });
 +  }, true);
 +
 +  window.sxReset = function () { if (F) reset(); };
@@ -339,7 +392,6 @@ index 0000000..a562f59
 +      /* Um campo que some da tela nem sempre avisa que perdeu o foco */
 +      if (on) typingTimer = setInterval(function () { if (!document.hasFocus() || !writable(document.activeElement)) typing(false); }, 500);
 +    };
-+    var writable = function (el) { return !!el && el.matches('input:not([readonly]):not([type=checkbox]),textarea'); };
 +    /* Escrever num campo não pode acionar as teclas da janela (espaço, setas, launchpad) */
 +    document.body.addEventListener('keydown', function (e) { if (writable(e.target) && !e.ctrlKey) e.stopPropagation(); });
 +    document.addEventListener('focusin', function (e) { typing(writable(e.target)); });
