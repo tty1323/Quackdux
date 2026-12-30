@@ -536,7 +536,7 @@
 
     /* Opções do download: formato e volume ficam guardados, nome e trecho valem só para o próximo */
     var keep = function (k, v) { try { if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); } catch (e) { return null; } };
-    var D = Vue.observable({ format: keep('sx-dl-format') === 'original' ? 'original' : 'mp3', normalize: keep('sx-dl-norm') === '1', name: '', start: '', end: '' });
+    var D = Vue.observable({ format: keep('sx-dl-format') === 'original' ? 'original' : 'mp3', normalize: keep('sx-dl-norm') === '1', name: '', start: '', end: '', volume: 100 });
     var timeOk = function (v) { return !v.trim() || /^(\d{1,4}:){0,2}\d{1,5}(\.\d+)?$/.test(v.trim()); };
     var secs = function (v) { return v.trim().split(':').reduce(function (n, p) { return n * 60 + Number(p); }, 0); };
     window.sxDlValid = function (length) {
@@ -544,8 +544,8 @@
       if (length && D.start.trim() && secs(D.start) >= length) return false;
       return !D.end.trim() || secs(D.end) > secs(D.start);
     };
-    window.sxDlReset = function () { D.name = D.start = D.end = ''; };
-    window.sxDownload = function (url) { return window.startYoutubeDLDownload(url, D.format, D.name.trim(), D.start.trim(), D.end.trim(), D.normalize); };
+    window.sxDlReset = function () { D.name = D.start = D.end = ''; D.volume = 100; };
+    window.sxDownload = function (url) { return window.startYoutubeDLDownload(url, D.format, D.name.trim(), D.start.trim(), D.end.trim(), D.normalize, D.volume); };
     window.sxTime = function (sec) { sec = Math.round(sec || 0); return sec ? ' · ' + Math.floor(sec / 60) + ':' + String(sec % 60).padStart(2, '0') : ''; };
     Vue.component('SxDlOptions', { render: function (h) {
       var field = function (key, label, hint, wrong) {
@@ -557,6 +557,9 @@
       };
       return h('div', { class: 'sx-dl' }, [
         h('div', { class: 'sx-dl-row' }, [h('div', { class: 'sx-dl-format' }, [pick('mp3', 'MP3'), pick('original', t('dlOriginal'))]),
+          h('div', { class: 'sx-dl-boost' }, [h('span', t('dlVolume')), h('div', { class: 'sx-dl-format', attrs: { role: 'group', 'aria-label': t('dlVolume') } }, [100, 150, 200, 300].map(function (v) {
+            return h('button', { class: { 'sx-on': D.volume === v }, attrs: { type: 'button', 'aria-pressed': String(D.volume === v) }, on: { click: function () { D.volume = v; } } }, v + '%');
+          }))]),
           D.format === 'mp3' ? h('label', { class: 'sx-many' }, [h('input', { attrs: { type: 'checkbox' }, domProps: { checked: D.normalize }, on: { change: function (e) { D.normalize = e.target.checked; keep('sx-dl-norm', D.normalize ? '1' : ''); } } }), t('dlNormal')]) : null]),
         h('div', { class: 'sx-dl-row' }, [field('name', 'dlName', ''), field('start', 'dlStart', '0:00', !timeOk(D.start)), field('end', 'dlEnd', '0:00', !timeOk(D.end))])
       ]);

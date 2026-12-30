@@ -4,7 +4,7 @@
     pt: {
       lines: 'Linhas entre os sons',
       sideLines: 'Linhas entre os botões',
-      dlOriginal: 'Original (mais rápido)', dlNormal: 'Igualar o volume', dlName: 'Nome (opcional)', dlStart: 'Começa em', dlEnd: 'Termina em', downloadFail: 'O download falhou. Confira o link e a internet.', renameTab: 'Renomear aba', closeTab: 'Fechar aba',
+      dlVolume: 'Volume', dlOriginal: 'Original (mais rápido)', dlNormal: 'Igualar o volume', dlName: 'Nome (opcional)', dlStart: 'Começa em', dlEnd: 'Termina em', downloadFail: 'O download falhou. Confira o link e a internet.', renameTab: 'Renomear aba', closeTab: 'Fechar aba',
       size: 'Tamanho do texto', small: 'Pequeno', normal: 'Normal', large: 'Grande', huge: 'Muito grande',
       info: { os: 'Sistema', kernel: 'Kernel', cpu: 'Processador', gpu: 'Placa de vídeo', ram: 'Memória', desktop: 'Ambiente', session: 'Sessão', app: 'Quackdux', settings: 'Configurações do app' },
       filter: 'Filtrar sons', all: 'Todos', fav: 'Favoritos', key: 'Com atalho', split: 'Separar por', none: 'Nada', type: 'Tipo', duration: 'Duração', letter: 'Letra', favorite: 'Favoritos', others: 'Outros sons',
@@ -18,7 +18,7 @@
     en: {
       lines: 'Lines between sounds',
       sideLines: 'Lines between buttons',
-      dlOriginal: 'Original (faster)', dlNormal: 'Even out volume', dlName: 'Name (optional)', dlStart: 'Starts at', dlEnd: 'Ends at', downloadFail: 'Download failed. Check the link and your connection.', renameTab: 'Rename tab', closeTab: 'Close tab',
+      dlVolume: 'Volume', dlOriginal: 'Original (faster)', dlNormal: 'Even out volume', dlName: 'Name (optional)', dlStart: 'Starts at', dlEnd: 'Ends at', downloadFail: 'Download failed. Check the link and your connection.', renameTab: 'Rename tab', closeTab: 'Close tab',
       size: 'Text size', small: 'Small', normal: 'Normal', large: 'Large', huge: 'Very large',
       info: { os: 'System', kernel: 'Kernel', cpu: 'Processor', gpu: 'Graphics card', ram: 'Memory', desktop: 'Desktop', session: 'Session', app: 'Quackdux', settings: 'App settings' },
       filter: 'Filter sounds', all: 'All', fav: 'Favorites', key: 'With hotkey', split: 'Group by', none: 'Nothing', type: 'Type', duration: 'Length', letter: 'Letter', favorite: 'Favorites', others: 'Other sounds',
@@ -32,7 +32,7 @@
     es: {
       lines: 'Líneas entre los sonidos',
       sideLines: 'Líneas entre los botones',
-      dlOriginal: 'Original (más rápido)', dlNormal: 'Igualar el volumen', dlName: 'Nombre (opcional)', dlStart: 'Empieza en', dlEnd: 'Termina en', downloadFail: 'La descarga falló. Revisa el enlace y la conexión.', renameTab: 'Cambiar nombre de la pestaña', closeTab: 'Cerrar pestaña',
+      dlVolume: 'Volumen', dlOriginal: 'Original (más rápido)', dlNormal: 'Igualar el volumen', dlName: 'Nombre (opcional)', dlStart: 'Empieza en', dlEnd: 'Termina en', downloadFail: 'La descarga falló. Revisa el enlace y la conexión.', renameTab: 'Cambiar nombre de la pestaña', closeTab: 'Cerrar pestaña',
       size: 'Tamaño del texto', small: 'Pequeño', normal: 'Normal', large: 'Grande', huge: 'Muy grande',
       info: { os: 'Sistema', kernel: 'Kernel', cpu: 'Procesador', gpu: 'Tarjeta gráfica', ram: 'Memoria', desktop: 'Escritorio', session: 'Sesión', app: 'Quackdux', settings: 'Ajustes de la app' },
       filter: 'Filtrar sonidos', all: 'Todos', fav: 'Favoritos', key: 'Con atajo', split: 'Agrupar por', none: 'Nada', type: 'Tipo', duration: 'Duración', letter: 'Letra', favorite: 'Favoritos', others: 'Otros sonidos',
@@ -46,7 +46,7 @@
     fr: {
       lines: 'Lignes entre les sons',
       sideLines: 'Lignes entre les boutons',
-      dlOriginal: 'Original (plus rapide)', dlNormal: 'Égaliser le volume', dlName: 'Nom (facultatif)', dlStart: 'Début', dlEnd: 'Fin', downloadFail: 'Le téléchargement a échoué. Vérifiez le lien et la connexion.', renameTab: 'Renommer l’onglet', closeTab: 'Fermer l’onglet',
+      dlVolume: 'Volume', dlOriginal: 'Original (plus rapide)', dlNormal: 'Égaliser le volume', dlName: 'Nom (facultatif)', dlStart: 'Début', dlEnd: 'Fin', downloadFail: 'Le téléchargement a échoué. Vérifiez le lien et la connexion.', renameTab: 'Renommer l’onglet', closeTab: 'Fermer l’onglet',
       size: 'Taille du texte', small: 'Petite', normal: 'Normale', large: 'Grande', huge: 'Très grande',
       info: { os: 'Système', kernel: 'Noyau', cpu: 'Processeur', gpu: 'Carte graphique', ram: 'Mémoire', desktop: 'Bureau', session: 'Session', app: 'Quackdux', settings: 'Réglages de l’app' },
       filter: 'Filtrer les sons', all: 'Tous', fav: 'Favoris', key: 'Avec raccourci', split: 'Grouper par', none: 'Rien', type: 'Type', duration: 'Durée', letter: 'Lettre', favorite: 'Favoris', others: 'Autres sons',
@@ -60,7 +60,7 @@
     de: {
       lines: 'Linien zwischen den Sounds',
       sideLines: 'Linien zwischen den Knöpfen',
-      dlOriginal: 'Original (schneller)', dlNormal: 'Lautstärke angleichen', dlName: 'Name (optional)', dlStart: 'Beginnt bei', dlEnd: 'Endet bei', downloadFail: 'Download fehlgeschlagen. Prüfe den Link und die Verbindung.', renameTab: 'Tab umbenennen', closeTab: 'Tab schließen',
+      dlVolume: 'Lautstärke', dlOriginal: 'Original (schneller)', dlNormal: 'Lautstärke angleichen', dlName: 'Name (optional)', dlStart: 'Beginnt bei', dlEnd: 'Endet bei', downloadFail: 'Download fehlgeschlagen. Prüfe den Link und die Verbindung.', renameTab: 'Tab umbenennen', closeTab: 'Tab schließen',
       size: 'Textgröße', small: 'Klein', normal: 'Normal', large: 'Groß', huge: 'Sehr groß',
       info: { os: 'System', kernel: 'Kernel', cpu: 'Prozessor', gpu: 'Grafikkarte', ram: 'Arbeitsspeicher', desktop: 'Desktop', session: 'Sitzung', app: 'Quackdux', settings: 'App-Einstellungen' },
       filter: 'Sounds filtern', all: 'Alle', fav: 'Favoriten', key: 'Mit Tastenkürzel', split: 'Gruppieren nach', none: 'Nichts', type: 'Typ', duration: 'Länge', letter: 'Buchstabe', favorite: 'Favoriten', others: 'Andere Sounds',
@@ -74,7 +74,7 @@
     it: {
       lines: 'Linee tra i suoni',
       sideLines: 'Linee tra i pulsanti',
-      dlOriginal: 'Originale (più veloce)', dlNormal: 'Pareggia il volume', dlName: 'Nome (facoltativo)', dlStart: 'Inizia a', dlEnd: 'Finisce a', downloadFail: 'Download non riuscito. Controlla il link e la connessione.', renameTab: 'Rinomina scheda', closeTab: 'Chiudi scheda',
+      dlVolume: 'Volume', dlOriginal: 'Originale (più veloce)', dlNormal: 'Pareggia il volume', dlName: 'Nome (facoltativo)', dlStart: 'Inizia a', dlEnd: 'Finisce a', downloadFail: 'Download non riuscito. Controlla il link e la connessione.', renameTab: 'Rinomina scheda', closeTab: 'Chiudi scheda',
       size: 'Dimensione del testo', small: 'Piccola', normal: 'Normale', large: 'Grande', huge: 'Molto grande',
       info: { os: 'Sistema', kernel: 'Kernel', cpu: 'Processore', gpu: 'Scheda video', ram: 'Memoria', desktop: 'Desktop', session: 'Sessione', app: 'Quackdux', settings: 'Impostazioni dell’app' },
       filter: 'Filtra suoni', all: 'Tutti', fav: 'Preferiti', key: 'Con scorciatoia', split: 'Raggruppa per', none: 'Niente', type: 'Tipo', duration: 'Durata', letter: 'Lettera', favorite: 'Preferiti', others: 'Altri suoni',

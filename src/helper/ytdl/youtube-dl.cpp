@@ -1,5 +1,6 @@
 #include "youtube-dl.hpp"
 #include <core/global/globals.hpp>
+#include <algorithm>
 #include <chrono>
 #include <fancy.hpp>
 #include <filesystem>
@@ -160,10 +161,11 @@ namespace Soundux::Objects
         }
         return candidate;
     }
-    bool YoutubeDl::run(const std::vector<std::string> &command)
+    bool YoutubeDl::run(const std::vector<std::string> &command, std::uint64_t ticket)
     {
         std::unique_lock lock(downloadMutex);
-        if (closing)
+        //* Cancelled between the download and the editing step: nothing else may start
+        if (closing || ticket != cancelled)
         {
             return false;
         }
@@ -207,6 +209,11 @@ namespace Soundux::Objects
         }
 
         killDownload();
+        std::uint64_t ticket = 0;
+        {
+            std::lock_guard lock(downloadMutex);
+            ticket = cancelled;
+        }
 
         if (!std::regex_match(url, urlRegex))
         {
@@ -227,6 +234,7 @@ namespace Soundux::Objects
         const auto end = std::regex_match(options.end, timeRegex) ? options.end : "";
         const auto mp3 = options.format != "original";
         const auto normalize = mp3 && options.normalize;
+        const auto volume = std::clamp(options.volume, 100, 300);
 
         auto name = cleanName(options.name);
         for (std::size_t i = 0; (i = name.find('%', i)) != std::string::npos; i += 2)
@@ -244,6 +252,17 @@ namespace Soundux::Objects
         const auto work =
             folder / (".quackdux-" + std::to_string(std::chrono::steady_clock::now().time_since_epoch().count()));
         std::error_code error;
+        //* Left behind if the app was closed in the middle of a download
+        for (std::filesystem::directory_iterator it(folder, error), last; !error && it != last; it.increment(error))
+        {
+            const auto leftover = it->path().filename().u8string();
+            std::error_code ignored;
+            if (leftover.rfind(".quackdux-", 0) == 0 && leftover.find_first_not_of("0123456789", 10) == std::string::npos &&
+                it->is_directory(ignored))
+            {
+                std::filesystem::remove_all(it->path(), ignored);
+            }
+        }
         std::filesystem::create_directory(work, error);
 
         std::vector<std::string> command{"/usr/bin/env",   binary,
@@ -258,7 +277,7 @@ namespace Soundux::Objects
         command.insert(command.end(), {"-P", work.u8string(), "-o", name + ".%(ext)s", "--", url});
 
         Fancy::fancy.logTime().success() << "Started download of " >> url << std::endl;
-        auto success = !error && run(command);
+        auto success = !error && run(command, ticket);
 
         std::filesystem::path file;
         if (success)
@@ -270,7 +289,7 @@ namespace Soundux::Objects
             success = !file.empty();
         }
 
-        if (success && (normalize || !start.empty() || !end.empty()))
+        if (success && (normalize || volume > 100 || !start.empty() || !end.empty()))
         {
             const auto result = work / (".pronto" + file.extension().u8string());
             std::vector<std::string> edit{"/usr/bin/env", "ffmpeg", "-y", "-loglevel", "error"};
@@ -283,17 +302,37 @@ namespace Soundux::Objects
                 edit.insert(edit.end(), {"-to", end});
             }
             edit.insert(edit.end(), {"-i", file.u8string()});
+            std::string filters;
             if (normalize)
             {
-                edit.insert(edit.end(), {"-af", "loudnorm=I=-16:TP=-1.5", "-ar", "48000", "-q:a", "0"});
+                filters = "loudnorm=I=-16:TP=-1.5";
             }
-            else
+            if (volume > 100)
+            {
+                //* The limiter keeps the peaks from distorting, and `level=0` stops it from raising them again
+                filters += (filters.empty() ? "" : ",") + std::string("volume=") + std::to_string(volume) +
+                           "/100,alimiter=limit=0.95:level=0";
+            }
+            edit.emplace_back("-vn");
+            if (filters.empty())
             {
                 edit.insert(edit.end(), {"-c", "copy"});
             }
+            else
+            {
+                edit.insert(edit.end(), {"-af", filters, "-ar", "48000"});
+                if (file.extension() == ".mp3")
+                {
+                    edit.insert(edit.end(), {"-q:a", "0"});
+                }
+                else
+                {
+                    edit.insert(edit.end(), {"-b:a", "192k"});
+                }
+            }
             edit.emplace_back(result.u8string());
 
-            success = run(edit);
+            success = run(edit, ticket);
             if (success)
             {
                 std::filesystem::rename(result, file, error);
@@ -313,6 +352,7 @@ namespace Soundux::Objects
     void YoutubeDl::killDownload()
     {
         std::lock_guard lock(downloadMutex);
+        cancelled++;
         if (currentDownload)
         {
             currentDownload->kill(true); //* SIGINT can be ignored, depending on how we were started

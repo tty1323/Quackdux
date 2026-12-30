@@ -17,6 +17,7 @@ namespace Soundux
         {
             std::string format, name, start, end;
             bool normalize = false;
+            int volume = 100;
         };
 
         class YoutubeDl
@@ -29,12 +30,13 @@ namespace Soundux
             std::shared_ptr<TinyProcessLib::Process> currentDownload;
             std::set<std::shared_ptr<TinyProcessLib::Process>> processes;
             bool closing = false;
+            std::uint64_t cancelled = 0;
             std::once_flag checked;
 
           public:
             void setup();
             void check();
-            bool run(const std::vector<std::string> &);
+            bool run(const std::vector<std::string> &, std::uint64_t);
             void destroy();
             void killDownload();
             bool available();

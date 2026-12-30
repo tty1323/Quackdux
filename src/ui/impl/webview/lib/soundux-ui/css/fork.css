@@ -380,3 +380,4 @@
 .sx-dl-field input:focus{border-color:var(--duck);outline:none}
 .sx-dl-wrong input,.sx-dl-wrong input:focus{border-color:#e5534b}
 .sx-dl .sx-many{justify-content:flex-start;gap:8px;margin:0;padding:8px 0;border:0;cursor:pointer;font-size:.86rem}
+.sx-dl-boost{display:flex;align-items:center;gap:8px;font-size:.86rem;color:var(--soft)}
