@@ -7,7 +7,9 @@
 
 Quackdux is a modified version of [Soundux](https://github.com/Soundux/Soundux), which was created by Curve, D3SOX and [other people](https://github.com/Soundux/Soundux/graphs/contributors). I started changing it in December 2026. They are not affiliated with this version and don't support it.
 
-I made it with help from AI (Claude Code). I use it on CachyOS with niri, and that is the only place I tested it. If it breaks on your system, open an issue and tell me what happened.
+## Found a bug?
+
+I'm new to programming, and to vibe coding too, lol. I made Quackdux with help from AI (Claude Code), so you may run into some bugs. Whenever you do, please post it in the [Issues](https://github.com/tty1323/quackdux/issues) here on GitHub, saying what you did, what happened and which distro you use. So far I have only tested it on CachyOS with niri.
 
 ## What changed compared to Soundux
 
@@ -20,7 +22,9 @@ I made it with help from AI (Claude Code). I use it on CachyOS with niri, and th
 - Downloads with yt-dlp, and support for ogg, opus, m4a, mp4 and webm
 - Several bugs fixed
 
-## Install on Arch or CachyOS
+## Install
+
+I will add a version for each distro as soon as possible. For now, you can build it on Arch or CachyOS:
 
 ```sh
 sudo pacman -S --needed base-devel git cmake ninja gtk3 webkit2gtk-4.1 libappindicator libwnck3 pipewire libpulse libx11 libxi ffmpeg yt-dlp
