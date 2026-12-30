@@ -82,6 +82,9 @@ namespace Soundux
 #if defined(__linux__)
             std::optional<PlayingSound> previewSound(const std::uint32_t &);
 #endif
+            virtual bool renameTab(const std::uint32_t &, const std::string &);
+            //* Title of the folder dialog, the page has the translations
+            std::string folderTitle = "Quackdux";
             virtual std::vector<Tab> removeTab(const std::uint32_t &);
             virtual std::optional<Tab> refreshTab(const std::uint32_t &);
             virtual std::vector<Tab> changeTabOrder(const std::vector<int> &);

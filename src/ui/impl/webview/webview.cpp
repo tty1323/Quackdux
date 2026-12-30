@@ -203,6 +203,8 @@ namespace Soundux::Objects
         webview->expose(Webview::Function("getHotkeySequence", [this](const std::vector<int> &keys) {
             return Globals::gHotKeys.getKeySequence(keys);
         }));
+        webview->expose(Webview::Function(
+            "renameTab", [this](std::uint32_t id, const std::string &name) { return renameTab(id, name); }));
         webview->expose(Webview::Function("removeTab", [this](std::uint32_t id) { return removeTab(id); }));
         webview->expose(Webview::Function("refreshTab", [this](std::uint32_t id) { return refreshTab(id); }));
         webview->expose(Webview::Function(
@@ -419,6 +421,10 @@ namespace Soundux::Objects
 
                 auto future = std::make_shared<std::future<void>>();
                 *future = std::async(std::launch::async, [future, this] {
+                    folderTitle = webview
+                                      ->callFunction<std::string>(
+                                          Webview::JavaScriptFunction("window.getTranslation", "actions.addTab"))
+                                      .get();
                     translations.settings = webview
                                                 ->callFunction<std::string>(Webview::JavaScriptFunction(
                                                     "window.getTranslation", "settings.title"))
@@ -444,7 +450,17 @@ namespace Soundux::Objects
                                                 Webview::JavaScriptFunction("window.getTranslation", "tray.exit"))
                                             .get();
 
+#if defined(__linux__)
+                    //* GTK may only be used by the main thread, building the menu here crashed some starts
+                    g_idle_add(
+                        +[](gpointer self) -> gboolean {
+                            reinterpret_cast<WebView *>(self)->setupTray();
+                            return FALSE;
+                        },
+                        this);
+#else
                     setupTray();
+#endif
                 });
 
                 once = true;

@@ -1,6 +1,7 @@
 #include "ui.hpp"
 #if defined(__linux__)
 #include <glib.h>
+#include <gtk/gtk.h>
 #endif
 #include <algorithm>
 #include <core/global/globals.hpp>
@@ -16,6 +17,61 @@
 
 namespace Soundux::Objects
 {
+#if defined(__linux__)
+    //* The dialog belongs to our window, so tiling window managers float it above instead of giving it a column
+    static std::string pickFolder(const std::string &title, const std::string &start)
+    {
+        GtkWindow *parent = nullptr;
+        auto *windows = gtk_window_list_toplevels();
+        for (auto *item = windows; item; item = item->next)
+        {
+            auto *window = GTK_WINDOW(item->data);
+            if (gtk_window_get_window_type(window) == GTK_WINDOW_TOPLEVEL && gtk_widget_get_visible(GTK_WIDGET(window)))
+            {
+                parent = window;
+                break;
+            }
+        }
+        g_list_free(windows);
+
+        auto *dialog = gtk_file_chooser_dialog_new(
+            title.c_str(), parent, GTK_FILE_CHOOSER_ACTION_SELECT_FOLDER,
+            g_dgettext("gtk30", "_Cancel"), GTK_RESPONSE_CANCEL, g_dgettext("gtk30", "_Select"), GTK_RESPONSE_ACCEPT,
+            nullptr);
+        //* Closing the app also closes the dialog, it would keep the app running otherwise
+        g_object_ref(dialog);
+        gtk_window_set_modal(GTK_WINDOW(dialog), TRUE);
+        gtk_window_set_destroy_with_parent(GTK_WINDOW(dialog), TRUE);
+        //* GTK restores the last size of any file dialog, which can be bigger than the screen
+        g_signal_connect_after(dialog, "map", reinterpret_cast<GCallback>(+[](GtkWidget *widget, gpointer) {
+                                   GdkRectangle area{0, 0, 1280, 720};
+                                   auto *display = gtk_widget_get_display(widget);
+                                   if (auto *window = gtk_widget_get_window(widget); window)
+                                   {
+                                       gdk_monitor_get_workarea(gdk_display_get_monitor_at_window(display, window),
+                                                                &area);
+                                   }
+                                   gtk_window_resize(GTK_WINDOW(widget), std::min(900, area.width * 9 / 10),
+                                                     std::min(600, area.height * 8 / 10));
+                               }),
+                               nullptr);
+        gtk_dialog_set_default_response(GTK_DIALOG(dialog), GTK_RESPONSE_ACCEPT);
+        gtk_file_chooser_set_current_folder(GTK_FILE_CHOOSER(dialog), start.c_str());
+
+        std::string rtn;
+        if (gtk_dialog_run(GTK_DIALOG(dialog)) == GTK_RESPONSE_ACCEPT)
+        {
+            if (auto *path = gtk_file_chooser_get_filename(GTK_FILE_CHOOSER(dialog)); path)
+            {
+                rtn = path;
+                g_free(path);
+            }
+        }
+        gtk_widget_destroy(dialog);
+        g_object_unref(dialog);
+        return rtn;
+    }
+#endif
     //* Ignores case and accents and puts "2" before "10", comparing bytes would leave "Água" after "Zip"
     static std::string nameKey(const std::string &name)
     {
@@ -204,18 +260,19 @@ namespace Soundux::Objects
         static std::string lastPath = std::getenv("HOME"); // NOLINT
 #endif
 
+#if defined(_WIN32)
         nfdnchar_t *outpath = {};
         auto result = NFD::PickFolder(outpath, lastPath.empty() ? nullptr : lastPath.c_str());
 
         if (result == NFD_OKAY)
         {
-#if defined(_WIN32)
             std::wstring path(outpath);
             std::transform(path.begin(), path.end(), path.begin(), [](wchar_t c) { return c == '\\' ? '/' : c; });
-#else
-            std::string path(outpath);
-#endif
             NFD_FreePathN(outpath);
+#else
+        if (auto path = pickFolder(folderTitle, lastPath); !path.empty())
+        {
+#endif
 
             if (std::filesystem::exists(path))
             {
@@ -724,6 +781,18 @@ namespace Soundux::Objects
                                          << std::endl;
         onError(Enums::ErrorCode::FailedToRepeat);
         return std::nullopt;
+    }
+    bool Window::renameTab(const std::uint32_t &id, const std::string &name)
+    {
+        auto tab = Globals::gData.getTab(id);
+        if (!tab || name.empty())
+        {
+            return false;
+        }
+        tab->name = name;
+        Globals::gData.setTab(id, *tab);
+        saveConfig();
+        return true;
     }
     std::vector<Tab> Window::removeTab(const std::uint32_t &id)
     {
