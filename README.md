@@ -17,6 +17,7 @@ Sou novo em programação e também em vibe coding. Fiz o Quackdux com ajuda de 
 - Atalhos que funcionam no Wayland
 - Reconecta sozinho ao app que você escolheu quando ele reabre o microfone
 - Arrastar sons entre abas, mudar a ordem das abas, renomear e pausar
+- Ordem dos sons do seu jeito: é só arrastar (a lista rola sozinha nas bordas), e o cadeado trava quando você terminar
 - "Ouvir só eu", para testar um som sem os outros escutarem
 - Filtros, contagem e separação por tipo, duração ou letra
 - Download com yt-dlp e suporte a ogg, opus, m4a, mp4 e webm

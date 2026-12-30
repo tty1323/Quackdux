@@ -17,6 +17,7 @@ I'm new to programming (and to vibe coding too, lol). I made Quackdux with help 
 - Hotkeys that work on Wayland
 - Reconnects on its own to the app you picked when it opens the microphone again
 - Drag sounds between tabs, reorder tabs, rename and pause
+- Put your sounds in your own order by dragging them (the list scrolls by itself near the edges), then lock it
 - "Play only for me", to try a sound without others hearing it
 - Filters, counts and grouping by type, length or letter
 - Downloads with yt-dlp, and support for ogg, opus, m4a, mp4 and webm
