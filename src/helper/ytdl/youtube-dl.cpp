@@ -1,6 +1,8 @@
 #include "youtube-dl.hpp"
 #include <core/global/globals.hpp>
+#include <chrono>
 #include <fancy.hpp>
+#include <filesystem>
 #include <helper/misc/misc.hpp>
 #include <optional>
 
@@ -96,6 +98,10 @@ namespace Soundux::Objects
             {
                 j["title"] = json.at("title");
             }
+            if (json.find("duration") != json.end())
+            {
+                j["duration"] = json.at("duration");
+            }
             if (json.find("uploader") != json.end())
             {
                 j["uploader"] = json.at("uploader");
@@ -108,7 +114,90 @@ namespace Soundux::Objects
         Globals::gGui->onError(Enums::ErrorCode::YtdlInformationUnknown);
         return std::nullopt;
     }
-    bool YoutubeDl::download(const std::string &url)
+    /* O nome vira parte do caminho e do modelo do yt-dlp: sem barras, sem ponto na frente e com o % dobrado */
+    static std::string cleanName(const std::string &name)
+    {
+        std::string clean;
+        for (const auto c : name)
+        {
+            if (static_cast<unsigned char>(c) >= 32 && c != '/' && c != '\\')
+            {
+                clean += c;
+            }
+        }
+        clean.erase(0, clean.find_first_not_of(" ."));
+        if (clean.size() > 150)
+        {
+            std::size_t cut = 150;
+            while (cut > 0 && (static_cast<unsigned char>(clean[cut]) & 0xC0) == 0x80)
+            {
+                cut--;
+            }
+            clean.resize(cut);
+        }
+        clean.erase(clean.find_last_not_of(' ') + 1);
+        return clean;
+    }
+    /* Um nome escolhido que já existe ganha um número, para não pular o download nem apagar o som antigo */
+    static std::string freeName(const std::string &folder, const std::string &name)
+    {
+        const auto taken = [&](const std::string &candidate) {
+            for (const auto *extension : {".mp3", ".opus", ".m4a", ".ogg", ".wav", ".flac", ".aac", ".mp4", ".webm"})
+            {
+                std::error_code error;
+                if (std::filesystem::exists(std::filesystem::u8path(folder) / std::filesystem::u8path(candidate + extension),
+                                            error))
+                {
+                    return true;
+                }
+            }
+            return false;
+        };
+        auto candidate = name;
+        for (int i = 2; taken(candidate); i++)
+        {
+            candidate = name + " (" + std::to_string(i) + ")";
+        }
+        return candidate;
+    }
+    bool YoutubeDl::run(const std::vector<std::string> &command)
+    {
+        std::unique_lock lock(downloadMutex);
+        if (closing)
+        {
+            return false;
+        }
+        const auto process = std::make_shared<TinyProcessLib::Process>(
+            command, "", [](const char *rawData, std::size_t dataLen) {
+                std::string data(rawData, dataLen);
+                static const std::regex progressRegex(R"(([0-9.,]+)%.*(ETA (.+)))");
+
+                std::smatch match;
+                if (std::regex_search(data, match, progressRegex))
+                {
+                    if (match[1].matched && match[3].matched)
+                    {
+                        Globals::gGui->onDownloadProgressed(std::stof(match[1]), match[3]);
+                    }
+                }
+            });
+        currentDownload = process;
+        processes.emplace(process);
+        lock.unlock();
+
+        //* Only this thread waits for the process, `killDownload` just asks it to stop
+        const auto success = process->get_exit_status() == 0;
+
+        lock.lock();
+        if (currentDownload == process)
+        {
+            currentDownload.reset();
+        }
+        processes.erase(process);
+        finished.notify_all();
+        return success;
+    }
+    bool YoutubeDl::download(const std::string &url, const DownloadOptions &options)
     {
         setup();
         if (!isAvailable)
@@ -127,52 +216,99 @@ namespace Soundux::Objects
         }
 
         auto currentTab = Globals::gData.getTab(Globals::gSettings.selectedTab);
-
-        if (currentTab)
+        if (!currentTab)
         {
-            std::unique_lock lock(downloadMutex);
-            if (closing)
-            {
-                return false;
-            }
-            const auto download = std::make_shared<TinyProcessLib::Process>(
-                std::vector<std::string>{"/usr/bin/env", binary, "--no-playlist", "--newline", "--extract-audio",
-                                         "--audio-format", "mp3", "--audio-quality", "0", "--no-mtime", "-P",
-                                         currentTab->path, "-o", "%(title).150B.%(ext)s", "--", url},
-                                    "", [](const char *rawData, std::size_t dataLen) {
-                                        std::string data(rawData, dataLen);
-                                        static const std::regex progressRegex(R"(([0-9.,]+)%.*(ETA (.+)))");
-
-                                        std::smatch match;
-                                        if (std::regex_search(data, match, progressRegex))
-                                        {
-                                            if (match[1].matched && match[3].matched)
-                                            {
-                                                Globals::gGui->onDownloadProgressed(std::stof(match[1]), match[3]);
-                                            }
-                                        }
-                                    });
-
-            Fancy::fancy.logTime().success() << "Started download of " >> url << std::endl;
-            currentDownload = download;
-            processes.emplace(download);
-            lock.unlock();
-
-            //* Only this thread waits for the process, `killDownload` just asks it to stop
-            const auto success = download->get_exit_status() == 0;
-
-            lock.lock();
-            if (currentDownload == download)
-            {
-                currentDownload.reset();
-            }
-            processes.erase(download);
-            finished.notify_all();
-            return success;
+            Globals::gGui->onError(Enums::ErrorCode::TabDoesNotExist);
+            return false;
         }
 
-        Globals::gGui->onError(Enums::ErrorCode::TabDoesNotExist);
-        return false;
+        static const std::regex timeRegex(R"((\d{1,4}:){0,2}\d{1,5}(\.\d+)?)");
+        const auto start = std::regex_match(options.start, timeRegex) ? options.start : "";
+        const auto end = std::regex_match(options.end, timeRegex) ? options.end : "";
+        const auto mp3 = options.format != "original";
+        const auto normalize = mp3 && options.normalize;
+
+        auto name = cleanName(options.name);
+        for (std::size_t i = 0; (i = name.find('%', i)) != std::string::npos; i += 2)
+        {
+            name.insert(i, "%");
+        }
+        if (name.empty())
+        {
+            name = "%(title).140B";
+        }
+
+        /* Baixa numa pasta escondida e só o arquivo pronto vai para a aba: nada é sobrescrito. O corte é feito
+           depois, no computador, porque o YouTube derruba o ffmpeg quando ele pede só um pedaço */
+        const auto folder = std::filesystem::u8path(currentTab->path);
+        const auto work =
+            folder / (".quackdux-" + std::to_string(std::chrono::steady_clock::now().time_since_epoch().count()));
+        std::error_code error;
+        std::filesystem::create_directory(work, error);
+
+        std::vector<std::string> command{"/usr/bin/env",   binary,
+                                         "--no-playlist",  "--newline",
+                                         "--no-mtime",     "--concurrent-fragments",
+                                         "4",              "--extract-audio",
+                                         "--audio-format", mp3 ? "mp3" : "best"};
+        if (mp3)
+        {
+            command.insert(command.end(), {"--audio-quality", "0"});
+        }
+        command.insert(command.end(), {"-P", work.u8string(), "-o", name + ".%(ext)s", "--", url});
+
+        Fancy::fancy.logTime().success() << "Started download of " >> url << std::endl;
+        auto success = !error && run(command);
+
+        std::filesystem::path file;
+        if (success)
+        {
+            for (std::filesystem::directory_iterator it(work, error), last; !error && it != last; it.increment(error))
+            {
+                file = it->path();
+            }
+            success = !file.empty();
+        }
+
+        if (success && (normalize || !start.empty() || !end.empty()))
+        {
+            const auto result = work / (".pronto" + file.extension().u8string());
+            std::vector<std::string> edit{"/usr/bin/env", "ffmpeg", "-y", "-loglevel", "error"};
+            if (!start.empty())
+            {
+                edit.insert(edit.end(), {"-ss", start});
+            }
+            if (!end.empty())
+            {
+                edit.insert(edit.end(), {"-to", end});
+            }
+            edit.insert(edit.end(), {"-i", file.u8string()});
+            if (normalize)
+            {
+                edit.insert(edit.end(), {"-af", "loudnorm=I=-16:TP=-1.5", "-ar", "48000", "-q:a", "0"});
+            }
+            else
+            {
+                edit.insert(edit.end(), {"-c", "copy"});
+            }
+            edit.emplace_back(result.u8string());
+
+            success = run(edit);
+            if (success)
+            {
+                std::filesystem::rename(result, file, error);
+                success = !error;
+            }
+        }
+
+        if (success)
+        {
+            const auto title = freeName(currentTab->path, file.stem().u8string());
+            std::filesystem::rename(file, folder / std::filesystem::u8path(title + file.extension().u8string()), error);
+            success = !error;
+        }
+        std::filesystem::remove_all(work, error);
+        return success;
     }
     void YoutubeDl::killDownload()
     {

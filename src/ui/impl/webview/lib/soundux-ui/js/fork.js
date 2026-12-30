@@ -534,6 +534,34 @@
       return h('span', { class: 'sx-logo', attrs: { role: 'img', 'aria-label': 'Quackdux' }, domProps: { innerHTML: LOGO } });
     } });
 
+    /* Opções do download: formato e volume ficam guardados, nome e trecho valem só para o próximo */
+    var keep = function (k, v) { try { if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); } catch (e) { return null; } };
+    var D = Vue.observable({ format: keep('sx-dl-format') === 'original' ? 'original' : 'mp3', normalize: keep('sx-dl-norm') === '1', name: '', start: '', end: '' });
+    var timeOk = function (v) { return !v.trim() || /^(\d{1,4}:){0,2}\d{1,5}(\.\d+)?$/.test(v.trim()); };
+    var secs = function (v) { return v.trim().split(':').reduce(function (n, p) { return n * 60 + Number(p); }, 0); };
+    window.sxDlValid = function (length) {
+      if (!timeOk(D.start) || !timeOk(D.end)) return false;
+      if (length && D.start.trim() && secs(D.start) >= length) return false;
+      return !D.end.trim() || secs(D.end) > secs(D.start);
+    };
+    window.sxDlReset = function () { D.name = D.start = D.end = ''; };
+    window.sxDownload = function (url) { return window.startYoutubeDLDownload(url, D.format, D.name.trim(), D.start.trim(), D.end.trim(), D.normalize); };
+    window.sxTime = function (sec) { sec = Math.round(sec || 0); return sec ? ' · ' + Math.floor(sec / 60) + ':' + String(sec % 60).padStart(2, '0') : ''; };
+    Vue.component('SxDlOptions', { render: function (h) {
+      var field = function (key, label, hint, wrong) {
+        return h('label', { class: ['sx-dl-field', { 'sx-dl-wrong': wrong }] }, [h('span', t(label)),
+          h('input', { attrs: { type: 'text', placeholder: hint, spellcheck: 'false' }, domProps: { value: D[key] }, on: { input: function (e) { D[key] = e.target.value; } } })]);
+      };
+      var pick = function (value, label) {
+        return h('button', { class: { 'sx-on': D.format === value }, attrs: { type: 'button', 'aria-pressed': String(D.format === value) }, on: { click: function () { D.format = value; keep('sx-dl-format', value); } } }, label);
+      };
+      return h('div', { class: 'sx-dl' }, [
+        h('div', { class: 'sx-dl-row' }, [h('div', { class: 'sx-dl-format' }, [pick('mp3', 'MP3'), pick('original', t('dlOriginal'))]),
+          D.format === 'mp3' ? h('label', { class: 'sx-many' }, [h('input', { attrs: { type: 'checkbox' }, domProps: { checked: D.normalize }, on: { change: function (e) { D.normalize = e.target.checked; keep('sx-dl-norm', D.normalize ? '1' : ''); } } }), t('dlNormal')]) : null]),
+        h('div', { class: 'sx-dl-row' }, [field('name', 'dlName', ''), field('start', 'dlStart', '0:00', !timeOk(D.start)), field('end', 'dlEnd', '0:00', !timeOk(D.end))])
+      ]);
+    } });
+
     Vue.component('SxAbout', { props: { open: { type: Function, required: true } }, render: function (h) {
       var open = this.open;
       var link = function (icon, text, click) {

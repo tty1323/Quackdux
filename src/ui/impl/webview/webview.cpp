@@ -253,8 +253,12 @@ namespace Soundux::Objects
                 promise.resolve(Globals::gYtdl.getInfo(url));
             }));
         webview->expose(
-            Webview::AsyncFunction("startYoutubeDLDownload", [this](Webview::Promise promise, const std::string &url) {
-                promise.resolve(Globals::gYtdl.download(url));
+            Webview::AsyncFunction("startYoutubeDLDownload",
+                                   [this](Webview::Promise promise, const std::string &url, const std::string &format,
+                                          const std::string &name, const std::string &start, const std::string &end,
+                                          bool normalize) {
+                                       promise.resolve(
+                                           Globals::gYtdl.download(url, {format, name, start, end, normalize}));
             }));
         webview->expose(Webview::AsyncFunction("stopYoutubeDLDownload", [this](Webview::Promise promise) {
             std::thread killDownload([promise, this] {

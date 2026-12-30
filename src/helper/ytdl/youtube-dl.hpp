@@ -13,6 +13,12 @@ namespace Soundux
 {
     namespace Objects
     {
+        struct DownloadOptions
+        {
+            std::string format, name, start, end;
+            bool normalize = false;
+        };
+
         class YoutubeDl
         {
             std::string binary;
@@ -28,10 +34,11 @@ namespace Soundux
           public:
             void setup();
             void check();
+            bool run(const std::vector<std::string> &);
             void destroy();
             void killDownload();
             bool available();
-            bool download(const std::string &);
+            bool download(const std::string &, const DownloadOptions &);
             std::optional<nlohmann::json> getInfo(const std::string &);
         };
     } // namespace Objects

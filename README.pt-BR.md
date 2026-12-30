@@ -20,7 +20,8 @@ Sou novo em programação e também em vibe coding. Fiz o Quackdux com ajuda de 
 - Ordem dos sons do seu jeito: é só arrastar (a lista rola sozinha nas bordas), e o cadeado trava quando você terminar
 - "Ouvir só eu", para testar um som sem os outros escutarem
 - Filtros, contagem e separação por tipo, duração ou letra
-- Download com yt-dlp e suporte a ogg, opus, m4a, mp4 e webm
+- Download com yt-dlp: MP3 ou formato original, nome à sua escolha, só um trecho e volume igualado
+- Toca ogg, opus, m4a, mp4 e webm
 
 ## Erros corrigidos
 
@@ -34,6 +35,7 @@ Esta lista cresce conforme os erros aparecem.
 - As setas não trocam de aba com um menu aberto
 - Abas e favoritos são salvos na hora, e não só quando você fecha o app
 - Pasta ausente ou sem permissão não apaga mais os atalhos e favoritos dela
+- Baixar algo que já está na aba cria uma cópia numerada, em vez de não fazer nada
 
 ## Problemas conhecidos
 

@@ -20,7 +20,8 @@ I'm new to programming (and to vibe coding too, lol). I made Quackdux with help 
 - Put your sounds in your own order by dragging them (the list scrolls by itself near the edges), then lock it
 - "Play only for me", to try a sound without others hearing it
 - Filters, counts and grouping by type, length or letter
-- Downloads with yt-dlp, and support for ogg, opus, m4a, mp4 and webm
+- Downloads with yt-dlp: MP3 or the original format, a name of your choice, only part of the audio, and even volume
+- Plays ogg, opus, m4a, mp4 and webm
 
 ## Fixed bugs
 
@@ -34,6 +35,7 @@ This list grows as bugs turn up.
 - Arrow keys no longer switch tabs while a menu is open
 - Tabs and favorites are saved right away, not only when you close the app
 - A folder that is missing or unreadable no longer erases its hotkeys and favorites
+- Downloading something that is already in the tab adds a numbered copy instead of doing nothing
 
 ## Known issues
 

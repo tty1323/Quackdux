@@ -368,3 +368,15 @@
 .v-application [id^="sound-"].sx-below{box-shadow:inset 0 -2px 0 var(--duck)!important}
 .v-application [id^="sound-"].sx-before{box-shadow:inset 3px 0 0 var(--duck)!important}
 .v-application [id^="sound-"].sx-after{box-shadow:inset -3px 0 0 var(--duck)!important}
+/* Opções do download */
+.sx-dl{display:flex;flex-direction:column;gap:10px;margin-top:12px}
+.sx-dl-row{display:flex;flex-wrap:wrap;align-items:flex-end;gap:12px}
+.sx-dl-format{display:flex;border:1px solid var(--line);border-radius:8px;overflow:hidden}
+.sx-dl-format button{padding:7px 14px;font-size:.86rem;color:var(--soft)}
+.sx-dl-format button.sx-on{background:var(--hover);color:var(--text)}
+.sx-dl-field{display:flex;flex-direction:column;gap:3px;width:96px;font-size:.78rem;color:var(--soft)}
+.sx-dl-field:first-child{flex:1;min-width:180px}
+.sx-dl-field input{height:34px;padding:0 10px;border:1px solid var(--line);border-radius:6px;background:var(--hover);color:var(--text);font-size:.9rem}
+.sx-dl-field input:focus{border-color:var(--duck);outline:none}
+.sx-dl-wrong input,.sx-dl-wrong input:focus{border-color:#e5534b}
+.sx-dl .sx-many{justify-content:flex-start;gap:8px;margin:0;padding:8px 0;border:0;cursor:pointer;font-size:.86rem}
