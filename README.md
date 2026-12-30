@@ -1,33 +1,50 @@
 <div align="center">
   <img src="assets/quackdux.png" width="110" alt="Quackdux">
   <h1>Quackdux</h1>
-  <p>Soundboard para Linux: toca sons no microfone dos seus apps.</p>
-  <p>Português (Brasil) | <a href="README.en.md">English</a></p>
+  <p>A soundboard for Linux: it plays sounds through your apps' microphone.</p>
+  <p>English | <a href="README.pt-BR.md">Português (Brasil)</a></p>
 </div>
 
-O Quackdux é uma versão modificada do [Soundux](https://github.com/Soundux/Soundux), que foi criado por Curve, D3SOX e [outras pessoas](https://github.com/Soundux/Soundux/graphs/contributors). Quem mexe nele desde dezembro de 2026 sou eu, [Trento](https://github.com/tty1323). Eles não têm ligação com esta versão e não dão suporte a ela.
+Quackdux is a modified version of [Soundux](https://github.com/Soundux/Soundux), which was created by Curve, D3SOX and [other people](https://github.com/Soundux/Soundux/graphs/contributors). I'm [Trento](https://github.com/tty1323), and I started changing it in December 2026. They are not affiliated with this version and don't support it.
 
-## Achou um erro?
+## Found a bug?
 
-Sou novo em programação e também em vibe coding. Fiz o Quackdux com ajuda de IA (Claude Code), então você pode achar alguns erros. Sempre que achar um, coloque nas [Issues](https://github.com/tty1323/quackdux/issues) aqui do GitHub, contando o que você fez, o que aconteceu e qual distribuição você usa. Até agora só testei no CachyOS com niri.
+I'm new to programming (and to vibe coding too, lol). I made Quackdux with help from AI (Claude Code), so you may run into some bugs. Whenever you do, please report it in the [Issues](https://github.com/tty1323/quackdux/issues) here on GitHub, saying what you did, what happened and which distro you use. So far I have only tested it on CachyOS with niri.
 
-## O que mudou em relação ao Soundux
+## What changed compared to Soundux
 
-- Visual novo, com temas Gruvbox, Catppuccin, Nord, Dracula, Tokyo Night e Rosé Pine
-- Atalhos que funcionam no Wayland
-- Reconecta sozinho ao app que você escolheu quando ele reabre o microfone
-- Arrastar sons entre abas, mudar a ordem das abas, renomear e pausar
-- Ordem dos sons do seu jeito: é só arrastar (a lista rola sozinha nas bordas), e o cadeado trava quando você terminar
-- "Ouvir só eu", para testar um som sem os outros escutarem
-- Filtros, contagem e separação por tipo, duração ou letra
-- Download com yt-dlp e suporte a ogg, opus, m4a, mp4 e webm
-- Vários erros corrigidos
+- New look, with Gruvbox, Catppuccin, Nord, Dracula, Tokyo Night and Rosé Pine themes
+- Hotkeys that work on Wayland
+- Reconnects on its own to the app you picked when it opens the microphone again
+- Drag sounds between tabs, reorder tabs, rename and pause
+- Put your sounds in your own order by dragging them (the list scrolls by itself near the edges), then lock it
+- "Play only for me", to try a sound without others hearing it
+- Filters, counts and grouping by type, length or letter
+- Downloads with yt-dlp, and support for ogg, opus, m4a, mp4 and webm
 
-## Instalar
+## Fixed bugs
 
-Vou colocar uma versão para cada distribuição assim que possível. Por enquanto, dá para compilar no Arch e em qualquer distribuição baseada nele, como CachyOS, EndeavourOS e Manjaro. Em outras distribuições também pode funcionar, mas os nomes dos pacotes mudam e eu ainda não testei.
+This list grows as bugs turn up.
 
-No Arch e nas derivadas dele:
+- Search scrolls to the sound it found
+- Linking the two volumes copies the slider you moved last
+- Deleted sounds no longer show up in search
+- The Sort and Playlist mode menus keep their selection
+- Passing the same app through twice no longer adds a second row
+- Arrow keys no longer switch tabs while a menu is open
+- Tabs and favorites are saved right away, not only when you close the app
+- A folder that is missing or unreadable no longer erases its hotkeys and favorites
+
+## Known issues
+
+- Two apps with the same audio stream name may show up as one in the output list (not confirmed yet)
+- With about 1,000 sounds in one tab, the "playing" highlight takes around 0.3 s to appear
+
+## Install
+
+I will add a version for each distro as soon as possible. For now, you can build it on Arch and on any distro based on it, such as CachyOS, EndeavourOS and Manjaro. It may also work on other distros, but the package names differ and I have not tested it yet.
+
+On Arch and derivatives:
 
 ```sh
 sudo pacman -S --needed base-devel git cmake ninja gtk3 webkit2gtk-4.1 libappindicator libwnck3 pipewire libpulse libx11 libxi ffmpeg yt-dlp
@@ -38,12 +55,17 @@ cmake --build build
 sudo cmake --install build
 ```
 
-Depois é só abrir o Quackdux pelo menu de aplicativos.
+Then open Quackdux from your app menu.
 
-Para os atalhos funcionarem no Wayland, seu usuário precisa estar no grupo `input` (`sudo usermod -aG input $USER`, depois saia e entre de novo). Com isso, qualquer programa aberto no seu usuário consegue ler o que você digita, então veja se vale a pena.
+For hotkeys to work on Wayland, your user has to be in the `input` group (`sudo usermod -aG input $USER`, then log out and back in). With that, any program running as your user can read what you type, so decide whether it is worth it.
 
-## Licença
+## Credits
 
-[GPLv3](LICENSE), a mesma do Soundux, sem garantia. Se você distribuir o programa, entregue o código-fonte junto. A interface é a versão compilada do [soundux-ui](https://github.com/Soundux/soundux-ui/tree/8fc20ba11bbc97587c47932b01bb7f580498d892) (GPLv3), com as minhas mudanças por cima.
+- [Soundux](https://github.com/Soundux/Soundux) is the base of this project.
+- The interface is the compiled version of [soundux-ui](https://github.com/Soundux/soundux-ui/tree/8fc20ba11bbc97587c47932b01bb7f580498d892) (GPLv3), with my changes on top.
+- Theme colors come from [Gruvbox](https://github.com/morhetz/gruvbox) (by Pavel Pertsev), [Catppuccin](https://github.com/catppuccin/catppuccin), [Nord](https://github.com/nordtheme/nord), [Dracula](https://github.com/dracula/dracula-theme), [Tokyo Night](https://github.com/folke/tokyonight.nvim) and [Rosé Pine](https://github.com/rose-pine/rose-pine-theme).
+- The drawings on the empty screens come from [unDraw](https://undraw.co).
 
-Os temas usam as cores de [Gruvbox](https://github.com/morhetz/gruvbox) (Pavel Pertsev), [Catppuccin](https://github.com/catppuccin/catppuccin), [Nord](https://github.com/nordtheme/nord), [Dracula](https://github.com/dracula/dracula-theme), [Tokyo Night](https://github.com/folke/tokyonight.nvim) e [Rosé Pine](https://github.com/rose-pine/rose-pine-theme). Os desenhos das telas vazias são do [unDraw](https://undraw.co).
+## License
+
+Quackdux uses the [GPLv3](LICENSE), like Soundux, and comes with no warranty. If you share the program, share its source code too.
