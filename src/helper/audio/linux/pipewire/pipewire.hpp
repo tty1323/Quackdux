@@ -77,7 +77,9 @@ namespace Soundux
             std::uint32_t version = 0;
             std::string defaultMicrophone;
             std::string mutedMicrophone;
+            bool shouldMute = false;
             bool disconnected = false;
+            bool audioOutdated = false;
 
             spa_hook registryListener;
             pw_registry_events registryEvents;
@@ -119,6 +121,7 @@ namespace Soundux
             void sync();
             bool connect();
             void disconnect();
+            bool setMute(const std::string &microphone, bool state);
             bool createNullSink();
             bool deleteLink(std::uint32_t);
             std::optional<int> linkPorts(std::uint32_t, std::uint32_t);

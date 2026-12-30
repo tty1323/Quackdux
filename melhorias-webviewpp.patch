@@ -74,7 +74,7 @@ index 90589d8..31013bb 100644
          Window(std::size_t width, std::size_t height);
          Window(const std::string &identifier, std::size_t width,
 diff --git a/webview/src/core/basewindow.cpp b/webview/src/core/basewindow.cpp
-index 0c87f7b..6361cdc 100644
+index 0c87f7b..5cfe702 100644
 --- a/webview/src/core/basewindow.cpp
 +++ b/webview/src/core/basewindow.cpp
 @@ -23,16 +23,13 @@ async function {0}(...param)
@@ -95,7 +95,7 @@ index 0c87f7b..6361cdc 100644
 +{
 +    //* The result is a json document inside of a javascript string, names can contain `, ${, $& or backslashes
 +    const auto id = std::to_string(seq);
-+    return "window._rpc[" + id + "].resolve(" + nlohmann::json(result.dump()).dump() + "); delete window._rpc[" + id +
++    return "window._rpc[" + id + "].resolve(" + nlohmann::json(result.dump(-1, ' ', false, nlohmann::json::error_handler_t::replace)).dump() + "); delete window._rpc[" + id +
 +           "];";
 +}
  
@@ -129,6 +129,15 @@ index 0c87f7b..6361cdc 100644
  #if defined(WEBVIEW_EMBEDDED)
  Webview::Resource Webview::BaseWindow::getResource(const std::string &resource)
  {
+@@ -222,7 +207,7 @@ Webview::JavaScriptFunction &Webview::BaseWindow::callFunctionInternal(Webview::
+     auto call = function.getName() + "(";
+     for (const auto &argument : function.getArguments())
+     {
+-        call += argument.dump() + ",";
++        call += argument.dump(-1, ' ', false, nlohmann::json::error_handler_t::replace) + ",";
+     }
+     if (!function.getArguments().empty())
+     {
 @@ -233,9 +218,8 @@ Webview::JavaScriptFunction &Webview::BaseWindow::callFunctionInternal(Webview::
          call += ")";
      }

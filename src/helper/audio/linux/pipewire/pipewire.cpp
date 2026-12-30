@@ -381,6 +381,7 @@ namespace Soundux::Objects
             return false;
         }
 
+        audioOutdated = false; //* Done by the caller
         watcher = std::thread([this] { watch(); });
         return true;
     }
@@ -399,11 +400,13 @@ namespace Soundux::Objects
         disconnect();
         core = newCore;
         disconnected = false;
+        audioOutdated = true;
 
         registry = pw_core_get_registry(core, PW_VERSION_REGISTRY, 0);
         if (!registry)
         {
             Fancy::fancy.logTime().failure() << "Failed to get registry" << std::endl;
+            disconnected = true;
             return false;
         }
 
@@ -421,7 +424,13 @@ namespace Soundux::Objects
             Fancy::fancy.logTime().warning() << "Failed to retrieve default microphone" << std::endl;
         }
 
-        return createNullSink();
+        if (!createNullSink())
+        {
+            //* Lets `watch` try the whole connection again
+            disconnected = true;
+            return false;
+        }
+        return true;
     }
 
     void PipeWire::disconnect()
@@ -680,15 +689,34 @@ namespace Soundux::Objects
     bool PipeWire::muteInput(bool state)
     {
         std::lock_guard lock(mutex);
-        // TODO(pipewire): Research if it's possible to mute the device instead of the node.
         sync();
-        if (!state && mutedMicrophone.empty())
+        shouldMute = state;
+        if (disconnected)
         {
-            return true;
+            //* `watch` catches up once PipeWire is back
+            return !state;
         }
 
-        //* Unmute the microphone we muted, another one may be the default by now
-        const auto microphone = state ? defaultMicrophone : std::exchange(mutedMicrophone, "");
+        //* Another microphone may be the default by now, give the previous one back
+        if (!mutedMicrophone.empty() && (!state || mutedMicrophone != defaultMicrophone))
+        {
+            setMute(mutedMicrophone, false);
+            mutedMicrophone.clear();
+        }
+        if (state && !setMute(defaultMicrophone, true))
+        {
+            return false;
+        }
+        if (state)
+        {
+            mutedMicrophone = defaultMicrophone;
+        }
+        return true;
+    }
+
+    bool PipeWire::setMute(const std::string &microphone, bool state)
+    {
+        // TODO(pipewire): Research if it's possible to mute the device instead of the node.
         auto copy = nodes.copy();
         for (const auto &node : copy)
         {
@@ -710,29 +738,19 @@ namespace Soundux::Objects
                     spa_pod_builder_add(&b, SPA_PROP_mute, SPA_POD_Bool(state), 0);
 
                     param = static_cast<spa_pod *>(spa_pod_builder_pop(&b, &f[0]));
-                    if (pw_node_set_param(boundNode, SPA_PARAM_Props, 0, param) < 0) // NOLINT
-                    {
-                        PipeWireApi::proxy_destroy(reinterpret_cast<pw_proxy *>(boundNode));
-                        return false;
-                    }
+                    const auto result = pw_node_set_param(boundNode, SPA_PARAM_Props, 0, param); // NOLINT
 
                     //* The parameter has to arrive before the proxy is destroyed
                     sync();
                     PipeWireApi::proxy_destroy(reinterpret_cast<pw_proxy *>(boundNode));
-                    if (state)
-                    {
-                        mutedMicrophone = microphone;
-                    }
-
-                    return true;
+                    return result >= 0;
                 }
 
                 break;
             }
         }
 
-        //* A microphone that was unplugged doesn't have to be unmuted
-        return !state;
+        return false;
     }
 
     bool PipeWire::linkInput(const std::string &app)
@@ -827,9 +845,21 @@ namespace Soundux::Objects
                     continue;
 
                 Fancy::fancy.logTime().success() << "Connected to PipeWire again" << std::endl;
+            }
+            if (audioOutdated && !idle)
+            {
                 lock.unlock();
                 Globals::gAudio.setup();
+                //* The pulse server comes back a bit later than PipeWire
+                const auto ready = Globals::gAudio.getNullSink().has_value();
                 lock.lock();
+                audioOutdated = !ready;
+
+                //* The session manager remembers that the microphone was muted
+                if (!mutedMicrophone.empty() && !shouldMute && setMute(mutedMicrophone, false))
+                {
+                    mutedMicrophone.clear();
+                }
             }
 
             std::vector<std::string> apps;

@@ -6,6 +6,7 @@
 #include <optional>
 #include <process.hpp>
 #include <regex>
+#include <set>
 #include <string>
 
 namespace Soundux
@@ -20,7 +21,7 @@ namespace Soundux
             std::mutex downloadMutex;
             std::condition_variable finished;
             std::shared_ptr<TinyProcessLib::Process> currentDownload;
-            std::size_t running = 0;
+            std::set<std::shared_ptr<TinyProcessLib::Process>> processes;
             bool closing = false;
 
           public:
@@ -29,7 +30,7 @@ namespace Soundux
             void killDownload();
             bool available() const;
             bool download(const std::string &);
-            std::optional<nlohmann::json> getInfo(const std::string &) const;
+            std::optional<nlohmann::json> getInfo(const std::string &);
         };
     } // namespace Objects
 } // namespace Soundux

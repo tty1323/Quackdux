@@ -23,10 +23,14 @@ namespace Soundux::Objects
 
     void Audio::setup()
     {
+        const auto devices = getAudioDevices();
+
+        //* Also called by the PipeWire thread after a reconnect
+        std::lock_guard lock(devicesMutex);
 #if defined(__linux__)
         nullSink = std::nullopt;
 #endif
-        for (const auto &device : getAudioDevices())
+        for (const auto &device : devices)
         {
             if (device.isDefault)
             {
@@ -40,6 +44,13 @@ namespace Soundux::Objects
 #endif
         }
     }
+#if defined(__linux__)
+    std::optional<AudioDevice> Audio::getNullSink()
+    {
+        std::lock_guard lock(devicesMutex);
+        return nullSink;
+    }
+#endif
     bool Audio::isSupported(const std::string &extension)
     {
         static const std::set<std::string> extensions = {".mp3",  ".wav", ".flac", ".ogg", ".oga",  ".opus",
@@ -219,7 +230,10 @@ namespace Soundux::Objects
         pSound->sound = sound;
         pSound->length = length_in_pcm_frames;
         pSound->sampleRate = config.sampleRate;
-        pSound->playbackDevice = playbackDevice ? *playbackDevice : defaultPlayback;
+        {
+            std::lock_guard lock(devicesMutex);
+            pSound->playbackDevice = playbackDevice ? *playbackDevice : defaultPlayback;
+        }
         pSound->playbackDevice.isDefault = !playbackDevice;
         pSound->lengthInMs = static_cast<std::uint64_t>(static_cast<double>(pSound->length) /
                                                         static_cast<double>(config.sampleRate) * 1000);
@@ -248,6 +262,8 @@ namespace Soundux::Objects
         auto *device = sound.raw.device.exchange(nullptr);
         if (device)
         {
+            //* Only stopping wakes the audio thread, without it a dead sound server would block us forever
+            ma_device_stop(device);
             ma_device_uninit(device);
             delete device;
         }

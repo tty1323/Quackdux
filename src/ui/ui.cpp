@@ -466,17 +466,23 @@ namespace Soundux::Objects
                 {
                     Globals::gHotKeys.pressKeys(Globals::gSettings.pushToTalkKeys);
                 }
+                if (Globals::gAudio.getPlayingSounds().empty())
+                {
+                    //* A very short sound can be over already
+                    onAllSoundsFinished();
+                }
             };
 
+            const auto nullSink = Globals::gAudio.getNullSink();
             auto playingSound = Globals::gAudio.play(*sound);
-            if (playingSound && !Globals::gAudio.nullSink)
+            if (playingSound && !nullSink)
             {
                 holdMicrophone();
                 //* Without our sink a second playback would only double the local one
                 return *playingSound;
             }
             auto remotePlayingSound =
-                playingSound ? Globals::gAudio.play(*sound, Globals::gAudio.nullSink) : std::nullopt;
+                playingSound ? Globals::gAudio.play(*sound, nullSink) : std::nullopt;
 
             if (playingSound && remotePlayingSound)
             {

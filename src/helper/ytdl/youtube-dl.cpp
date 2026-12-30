@@ -36,7 +36,7 @@ namespace Soundux::Objects
             Fancy::fancy.logTime().warning() << "yt-dlp or ffmpeg is not available!" << std::endl;
         }
     }
-    std::optional<nlohmann::json> YoutubeDl::getInfo(const std::string &url) const
+    std::optional<nlohmann::json> YoutubeDl::getInfo(const std::string &url)
     {
         if (!isAvailable)
         {
@@ -50,10 +50,27 @@ namespace Soundux::Objects
         }
 
         std::string result;
-        TinyProcessLib::Process process(
+        std::unique_lock lock(downloadMutex);
+        if (closing)
+        {
+            return std::nullopt;
+        }
+        const auto process = std::make_shared<TinyProcessLib::Process>(
             std::vector<std::string>{"/usr/bin/env", binary, "--no-playlist", "--no-warnings", "-j", "--", url}, "",
             [&](const char *data, std::size_t dataLen) { result.append(data, dataLen); });
-        const auto success = process.get_exit_status() == 0;
+        processes.emplace(process);
+        lock.unlock();
+
+        const auto success = process->get_exit_status() == 0;
+
+        lock.lock();
+        processes.erase(process);
+        finished.notify_all();
+        if (closing)
+        {
+            return std::nullopt;
+        }
+        lock.unlock();
         if (success)
         {
             auto json = nlohmann::json::parse(result, nullptr, false);
@@ -131,7 +148,7 @@ namespace Soundux::Objects
 
             Fancy::fancy.logTime().success() << "Started download of " >> url << std::endl;
             currentDownload = download;
-            running++;
+            processes.emplace(download);
             lock.unlock();
 
             //* Only this thread waits for the process, `killDownload` just asks it to stop
@@ -142,7 +159,7 @@ namespace Soundux::Objects
             {
                 currentDownload.reset();
             }
-            running--;
+            processes.erase(download);
             finished.notify_all();
             return success;
         }
@@ -163,11 +180,11 @@ namespace Soundux::Objects
     {
         std::unique_lock lock(downloadMutex);
         closing = true;
-        if (currentDownload)
+        for (const auto &process : processes)
         {
-            currentDownload->kill(true);
+            process->kill(true);
         }
-        finished.wait_for(lock, std::chrono::seconds(5), [this] { return running == 0; });
+        finished.wait_for(lock, std::chrono::seconds(5), [this] { return processes.empty(); });
     }
     bool YoutubeDl::available() const
     {
