@@ -2,7 +2,7 @@
   <img src="assets/quackdux.png" width="110" alt="Quackdux">
   <h1>Quackdux</h1>
   <p>Soundboard para Linux: toca sons no microfone dos seus apps.</p>
-  <p><a href="#english">English</a></p>
+  <p>Português | <a href="README.en.md">English</a></p>
 </div>
 
 O Quackdux é uma versão modificada do [Soundux](https://github.com/Soundux/Soundux), que foi criado por Curve, D3SOX e [outras pessoas](https://github.com/Soundux/Soundux/graphs/contributors). Comecei a mexer nele em dezembro de 2026. Eles não têm ligação com esta versão e não dão suporte a ela.
@@ -38,9 +38,3 @@ Para os atalhos funcionarem no Wayland, seu usuário precisa estar no grupo `inp
 [GPLv3](LICENSE), a mesma do Soundux, sem garantia. Se você distribuir o programa, entregue o código-fonte junto. A interface é a versão compilada do [soundux-ui](https://github.com/Soundux/soundux-ui) (GPLv3), com as minhas mudanças por cima.
 
 Os temas usam as cores de [Gruvbox](https://github.com/morhetz/gruvbox) (Pavel Pertsev), [Catppuccin](https://github.com/catppuccin/catppuccin), [Nord](https://github.com/nordtheme/nord), [Dracula](https://github.com/dracula/dracula-theme), [Tokyo Night](https://github.com/folke/tokyonight.nvim) e [Rosé Pine](https://github.com/rose-pine/rose-pine-theme). Os desenhos das telas vazias são do [unDraw](https://undraw.co).
-
-## English
-
-Quackdux is a soundboard for Linux that plays sounds through your apps' microphone. It is a modified version of [Soundux](https://github.com/Soundux/Soundux), created by Curve, D3SOX and contributors, who are not affiliated with this version and don't support it. I started changing it in December 2026, with help from AI (Claude Code). I only tested it on CachyOS with niri.
-
-It adds a new look with extra themes, hotkeys on Wayland, automatic reconnection to the chosen app, dragging sounds between tabs, renaming, pausing, a private preview, filters, more audio formats and a number of bug fixes. Install steps are in the section above. Licensed under [GPLv3](LICENSE), with no warranty.
