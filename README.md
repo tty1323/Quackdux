@@ -31,15 +31,13 @@ cmake --build build
 sudo cmake --install build
 ```
 
-Para os atalhos funcionarem no Wayland, seu usuário precisa estar no grupo `input` (`sudo usermod -aG input $USER`, depois saia e entre de novo). Isso dá aos seus programas acesso de leitura ao teclado, então decida se você quer.
+Para os atalhos funcionarem no Wayland, seu usuário precisa estar no grupo `input` (`sudo usermod -aG input $USER`, depois saia e entre de novo). Com isso, qualquer programa rodando no seu usuário consegue ler o que você digita, então veja se vale a pena.
 
 ## Licença
 
-[GPLv3](LICENSE), a mesma do Soundux, sem garantia. Se você distribuir o programa, entregue o código-fonte junto.
+[GPLv3](LICENSE), a mesma do Soundux, sem garantia. Se você distribuir o programa, entregue o código-fonte junto. A interface é a versão compilada do [soundux-ui](https://github.com/Soundux/soundux-ui) (GPLv3), com as minhas mudanças por cima.
 
 Os temas usam as cores de [Gruvbox](https://github.com/morhetz/gruvbox) (Pavel Pertsev), [Catppuccin](https://github.com/catppuccin/catppuccin), [Nord](https://github.com/nordtheme/nord), [Dracula](https://github.com/dracula/dracula-theme), [Tokyo Night](https://github.com/folke/tokyonight.nvim) e [Rosé Pine](https://github.com/rose-pine/rose-pine-theme). Os desenhos das telas vazias são do [unDraw](https://undraw.co).
-
----
 
 ## English
 
