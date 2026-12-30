@@ -9,7 +9,7 @@ Quackdux is a modified version of [Soundux](https://github.com/Soundux/Soundux),
 
 ## Found a bug?
 
-I'm new to programming, and to vibe coding too, lol. I made Quackdux with help from AI (Claude Code), so you may run into some bugs. Whenever you do, please post it in the [Issues](https://github.com/tty1323/quackdux/issues) here on GitHub, saying what you did, what happened and which distro you use. So far I have only tested it on CachyOS with niri.
+I'm new to programming (and to vibe coding too, lol). I made Quackdux with help from AI (Claude Code), so you may run into some bugs. Whenever you do, please report it in the [Issues](https://github.com/tty1323/quackdux/issues) here on GitHub, saying what you did, what happened and which distro you use. So far I have only tested it on CachyOS with niri.
 
 ## What changed compared to Soundux
 
@@ -36,6 +36,8 @@ cmake -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_POLICY_VERSION_MINIMU
 cmake --build build
 sudo cmake --install build
 ```
+
+Then open Quackdux from your app menu.
 
 For hotkeys to work on Wayland, your user has to be in the `input` group (`sudo usermod -aG input $USER`, then log out and back in). With that, any program running as your user can read what you type, so decide whether it is worth it.
 

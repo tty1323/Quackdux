@@ -9,7 +9,7 @@ O Quackdux é uma versão modificada do [Soundux](https://github.com/Soundux/Sou
 
 ## Achou um erro?
 
-Sou novo em programação e no vibecoding também, lol. Fiz o Quackdux com ajuda de IA (Claude Code), então você pode achar alguns erros. Sempre que achar um, coloque nas [Issues](https://github.com/tty1323/quackdux/issues) aqui do GitHub, contando o que você fez, o que aconteceu e qual distribuição usa. Até agora só testei no CachyOS com niri.
+Sou novo em programação e também em vibe coding. Fiz o Quackdux com ajuda de IA (Claude Code), então você pode achar alguns erros. Sempre que achar um, coloque nas [Issues](https://github.com/tty1323/quackdux/issues) aqui do GitHub, contando o que você fez, o que aconteceu e qual distribuição você usa. Até agora só testei no CachyOS com niri.
 
 ## O que mudou em relação ao Soundux
 
@@ -24,9 +24,9 @@ Sou novo em programação e no vibecoding também, lol. Fiz o Quackdux com ajuda
 
 ## Instalar
 
-Vou colocar uma versão para cada distribuição assim que possível. Por enquanto, dá para compilar no Arch e em qualquer distro baseada nele, como CachyOS, EndeavourOS e Manjaro. Em outras distros também pode funcionar, mas os nomes dos pacotes mudam e eu ainda não testei.
+Vou colocar uma versão para cada distribuição assim que possível. Por enquanto, dá para compilar no Arch e em qualquer distribuição baseada nele, como CachyOS, EndeavourOS e Manjaro. Em outras distribuições também pode funcionar, mas os nomes dos pacotes mudam e eu ainda não testei.
 
-No Arch e derivados:
+No Arch e nas derivadas dele:
 
 ```sh
 sudo pacman -S --needed base-devel git cmake ninja gtk3 webkit2gtk-4.1 libappindicator libwnck3 pipewire libpulse libx11 libxi ffmpeg yt-dlp
@@ -37,7 +37,9 @@ cmake --build build
 sudo cmake --install build
 ```
 
-Para os atalhos funcionarem no Wayland, seu usuário precisa estar no grupo `input` (`sudo usermod -aG input $USER`, depois saia e entre de novo). Com isso, qualquer programa rodando no seu usuário consegue ler o que você digita, então veja se vale a pena.
+Depois é só abrir o Quackdux pelo menu de aplicativos.
+
+Para os atalhos funcionarem no Wayland, seu usuário precisa estar no grupo `input` (`sudo usermod -aG input $USER`, depois saia e entre de novo). Com isso, qualquer programa aberto no seu usuário consegue ler o que você digita, então veja se vale a pena.
 
 ## Licença
 
