@@ -24,7 +24,9 @@ Sou novo em programação e no vibecoding também, lol. Fiz o Quackdux com ajuda
 
 ## Instalar
 
-Vou colocar uma versão para cada distribuição assim que possível. Por enquanto, dá para compilar no Arch ou CachyOS:
+Vou colocar uma versão para cada distribuição assim que possível. Por enquanto, dá para compilar no Arch e em qualquer distro baseada nele, como CachyOS, EndeavourOS e Manjaro. Em outras distros também pode funcionar, mas os nomes dos pacotes mudam e eu ainda não testei.
+
+No Arch e derivados:
 
 ```sh
 sudo pacman -S --needed base-devel git cmake ninja gtk3 webkit2gtk-4.1 libappindicator libwnck3 pipewire libpulse libx11 libxi ffmpeg yt-dlp

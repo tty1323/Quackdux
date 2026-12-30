@@ -24,7 +24,9 @@ I'm new to programming, and to vibe coding too, lol. I made Quackdux with help f
 
 ## Install
 
-I will add a version for each distro as soon as possible. For now, you can build it on Arch or CachyOS:
+I will add a version for each distro as soon as possible. For now, you can build it on Arch and on any distro based on it, such as CachyOS, EndeavourOS and Manjaro. It may also work on other distros, but the package names differ and I have not tested it yet.
+
+On Arch and derivatives:
 
 ```sh
 sudo pacman -S --needed base-devel git cmake ninja gtk3 webkit2gtk-4.1 libappindicator libwnck3 pipewire libpulse libx11 libxi ffmpeg yt-dlp
