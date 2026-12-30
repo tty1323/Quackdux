@@ -328,11 +328,30 @@
     el.classList.add(wide ? (after ? 'sx-below' : 'sx-above') : (after ? 'sx-after' : 'sx-before'));
     spot = { el: el, tab: tab.id, id: id, after: after };
   };
+  /* O som muda de lugar na hora, e a gravação vai por trás sem recarregar as abas */
   var orderSound = function (sound, to) {
     var store = window.sxStore, tab = store.getters.tabs[to.tab];
-    var order = tab.sounds.map(function (s) { return s.id; }).filter(function (x) { return x !== sound; });
-    order.splice(order.indexOf(to.id) + (to.after ? 1 : 0), 0, sound);
-    window.setSoundOrder(to.tab, order).then(function (ok) { if (ok) reload(); });
+    var sounds = tab.sounds.slice(), from = sounds.findIndex(function (s) { return s.id === sound; });
+    if (from < 0) return;
+    var moved = sounds.splice(from, 1)[0];
+    sounds.splice(sounds.findIndex(function (s) { return s.id === to.id; }) + (to.after ? 1 : 0), 0, moved);
+    store.commit('setTabSounds', { tab: tab, sounds: sounds });
+    store.commit('setSortMode', 4);
+    window.setSoundOrder(to.tab, sounds.map(function (s) { return s.id; })).then(function (ok) { if (!ok) reload(); });
+  };
+  /* Perto do topo ou do fim a lista rola sozinha, mais depressa quanto mais fundo na borda */
+  var list = null, rolled = 0;
+  var scrollList = function (e, now) {
+    var box = list && window.sxCanOrder() && list.getBoundingClientRect(), edge = 56, depth = 0;
+    if (box && e.clientX > box.left && e.clientX < box.right) {
+      if (e.clientY > box.top && e.clientY < box.top + edge) depth = -(box.top + edge - e.clientY) / edge;
+      else if (e.clientY > box.bottom - edge) depth = Math.min(1, (e.clientY - box.bottom + edge) / edge);
+    }
+    var before = depth ? list.scrollTop : 0;
+    if (depth) list.scrollTop += depth * 1.4 * (rolled ? Math.min(50, now - rolled) : 16);
+    var moving = !!depth && list.scrollTop !== before;
+    rolled = moving ? now : 0;
+    return moving;
   };
   var stopDrag = function () {
     clearSpot();
@@ -345,18 +364,25 @@
     document.documentElement.classList.remove('sx-dragging', 'sx-moving');
     if (slot) slot.el.classList.remove('sx-before', 'sx-after');
     slot = null;
-    press = chip = dragged = null;
+    press = chip = dragged = list = null;
+    rolled = 0;
   };
   /* O mouse avisa muito mais vezes do que a tela desenha, então tudo é feito uma vez por quadro */
-  var follow = function () {
+  var follow = function (now) {
     frame = 0;
     if (!chip) return;
     var x = Math.max(0, Math.min(at.clientX + 14, innerWidth - chipSize[0] - 4)), y = Math.max(0, Math.min(at.clientY + 14, innerHeight - chipSize[1] - 4));
     chip.style.transform = 'translate3d(' + x + 'px,' + y + 'px,0)';
     if (dragged === 'tab') aim(at);
-    else { var tab = tabUnder(at); mark(tab && tab.el); aimSound(at); }
+    else {
+      var tab = tabUnder(at);
+      mark(tab && tab.el);
+      if (scrollList(at, now)) frame = requestAnimationFrame(follow);
+      aimSound(at);
+    }
     scrollTabs(at);
   };
+  document.addEventListener('wheel', function () { if (chip && !frame) frame = requestAnimationFrame(follow); }, { capture: true, passive: true });
   var swallow = function (e) { e.preventDefault(); e.stopPropagation(); };
   document.addEventListener('dragstart', function (e) { if (e.target.closest && e.target.closest('[id^="sound-"],img,a')) e.preventDefault(); }, true);
   document.addEventListener('pointerdown', function (e) {
@@ -381,6 +407,7 @@
       var sound = press.id === 'tab' ? window.sxStore.getters.tabs[press.tab] : findSound(press.id);
       if (!sound) return stopDrag();
       dragged = press.id;
+      list = press.el.closest('#list-view,#grid-view');
       press.el.dispatchEvent(new Event('mouseleave'));
       try { document.documentElement.setPointerCapture(e.pointerId); } catch (x) { /* segue sem captura */ }
       document.documentElement.classList.add('sx-dragging');

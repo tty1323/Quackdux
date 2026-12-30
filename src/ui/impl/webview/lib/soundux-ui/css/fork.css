@@ -147,7 +147,8 @@
 .sx-split{flex:none;display:flex;align-items:center;gap:8px;font-size:.86rem;color:var(--soft)}
 .sx-empty{position:absolute;z-index:1;top:96px;left:0;right:0;text-align:center;color:var(--soft)}
 /* O título do grupo fica preso no topo enquanto os sons dele passam */
-#list-view .v-list-item-group>div{display:contents}
+/* Só na caixa que tem título: em todas, mover um som de lugar travava a tela em listas grandes */
+#list-view .v-list-item-group>div.sx-has-head{display:contents}
 .sx-head{position:sticky;top:0;z-index:2;display:flex;align-items:center;padding:16px 14px 6px;background:var(--bg);font-size:.92rem;font-weight:500;color:var(--text)}
 .sx-head .sx-count{color:var(--soft);opacity:1}
 .sx-head::after{content:"";flex:1;height:1px;margin-left:12px;background:var(--line)}
