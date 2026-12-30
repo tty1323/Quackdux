@@ -23,12 +23,14 @@ namespace Soundux
             std::shared_ptr<TinyProcessLib::Process> currentDownload;
             std::set<std::shared_ptr<TinyProcessLib::Process>> processes;
             bool closing = false;
+            std::once_flag checked;
 
           public:
             void setup();
+            void check();
             void destroy();
             void killDownload();
-            bool available() const;
+            bool available();
             bool download(const std::string &);
             std::optional<nlohmann::json> getInfo(const std::string &);
         };

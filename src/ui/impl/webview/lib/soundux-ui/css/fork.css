@@ -1,0 +1,358 @@
+/* Quackdux: camada visual por cima da interface original */
+.theme--dark.v-application{--bg:#17191a;--raise:#212425;--hover:#ffffff0d;--line:#ffffff17;--text:#e9eceb;--soft:#9ba3a0;--on:#0d1f18}
+.theme--light.v-application{--bg:#f7f8f8;--raise:#fff;--hover:#0000000a;--line:#0000001a;--text:#1d2221;--soft:#5d6663;--on:#0d1f18;--ink:#1b7354}
+.v-application{--duck:var(--v-primary-base);--ink:var(--duck);--top:76px;--foot:0px;--list:calc(100vh - var(--top) - 52px - 12px - var(--foot));background:var(--bg)!important;color:var(--text)!important;letter-spacing:0}
+.v-application:has(.v-footer){--foot:56px}
+.v-application .v-btn,.v-application .v-tab{text-transform:none;letter-spacing:0;font-weight:500}
+.v-application .v-btn--has-bg,.v-application .v-btn--is-elevated{box-shadow:none}
+.v-application :focus-visible{outline:2px solid var(--duck);outline-offset:-2px}
+/* A janela de diálogo recebe o foco ao abrir e desenhava um contorno na tela toda */
+.v-application .v-dialog__content:focus-visible{outline:none}
+.v-application .v-btn::before,.v-application .v-list-item::before{transition:none}
+
+/* topo */
+.v-main .container{display:grid;grid-template-columns:auto auto minmax(0,1fr) 260px;grid-template-rows:var(--top) minmax(0,1fr);column-gap:20px;align-items:center;padding:0 16px 12px;height:calc(100vh - var(--foot))}
+.v-main .container>.row:nth-child(1),.v-main .container>.row:nth-child(2){display:contents}
+.v-main .container>.row>.spacer{display:none}
+.v-main .container>.row:nth-child(1)>.col:first-child{grid-area:1/1;display:flex;align-items:center;padding:0}
+.v-main .container>.row:nth-child(1) .v-avatar{width:44px!important;min-width:44px!important;height:44px!important}
+.v-main .container>.row:nth-child(1) .text-h5{font-size:1.2rem!important;font-weight:500;white-space:nowrap}
+.v-main .container>.row:nth-child(1)>.col:last-child{grid-area:1/4;display:flex;align-items:center;gap:4px;min-width:0!important;width:100%;max-width:none!important;padding:0}
+.v-main .container>.row:nth-child(1)>.col:last-child .v-input{min-width:0}
+.v-main .container>.row:nth-child(1)>.col:last-child>.v-btn{margin:0!important;min-width:40px!important;width:40px;height:40px;flex:none;padding:0;border-radius:6px;font-size:0;background:none!important;color:var(--soft)!important}
+.v-main .container>.row:nth-child(1)>.col:last-child>.v-btn .v-icon{margin:0;font-size:20px}
+.v-main .container>.row:nth-child(2)>.col:nth-child(1){grid-area:1/2;padding:0}
+.v-main .container>.row:nth-child(2)>.col:nth-child(1) .v-btn{height:40px;min-width:0;padding:0 16px 0 10px;border-radius:6px;font-size:.9rem}
+.v-main .container>.row:nth-child(2)>.col:nth-child(1) .v-btn--disabled{background:var(--hover)!important}
+.v-main .container>.row:nth-child(2)>.col:nth-child(2){grid-area:1/3;width:100%;max-width:none;margin:0!important;padding:0}
+
+/* volumes lado a lado */
+.v-main .container>.row:nth-child(2)>.col:nth-child(2)>div{display:flex;align-items:center;gap:10px;max-width:760px}
+.v-main .container>.row:nth-child(2) .row{flex:1 1 0;min-width:0;margin:0!important}
+.v-main .container>.row:nth-child(2) .row>.v-divider,.v-main .container>.row:nth-child(2) .row>.col:nth-child(2){display:none}
+.v-main .container>.row:nth-child(2) .row .text-truncate{flex-basis:auto!important;font-size:.85rem;color:var(--soft)!important;margin-right:4px}
+.v-main .container>.row:nth-child(2) .row .v-icon{font-size:20px;margin-right:8px;color:var(--soft)}
+.v-main .container>.row:nth-child(2)>.col>div>.v-icon{font-size:18px;color:var(--soft)}
+.v-application .v-slider__track-container{height:4px!important;border-radius:2px;overflow:hidden}
+.v-application .v-slider__track-background{background:var(--line)!important}
+.v-application .v-slider__thumb{width:14px;height:14px;left:-7px}
+.v-application .v-slider__thumb::before{display:none}
+
+/* corpo */
+.v-main .container>.row:nth-child(3){grid-area:2/1/3/5;margin:0;height:100%;align-items:stretch;overflow:visible!important}
+.v-main .container>.row:nth-child(3)>.col{padding:0}
+.v-main .container>.row:nth-child(3)>.col:last-child{margin-left:16px;width:200px;height:100%;overflow-y:auto}
+.v-application .v-tabs-bar,.v-application .v-tabs-items,.v-application #list-view,.v-application .no-sounds,.v-application .no-favorites,.v-application .no-tabs{background-color:transparent!important;box-shadow:none!important}
+.v-application .v-tabs-bar{height:44px;margin-bottom:8px;border-bottom:1px solid var(--line)}
+.v-application .v-slide-group__prev--disabled,.v-application .v-slide-group__next--disabled{display:none}
+.v-application .v-tab{min-width:0;padding:0 14px;font-size:.95rem;color:var(--soft)!important}
+.v-application .v-tab--active{color:var(--text)!important}
+.v-application .v-tab::before{display:none}
+.v-application .v-tab .v-icon{opacity:0;margin:0 -8px 0 4px;padding:5px;border-radius:6px;font-size:16px!important}
+.v-application .v-tab--active .v-icon{opacity:.6}
+.v-application .v-tab .v-icon:hover{opacity:1;background:var(--line)}
+.v-application .v-tab:hover .v-icon,.v-application .v-tab .v-icon:focus-visible{opacity:1}
+#list-view,#grid-view,#launchpad-view,.v-application .no-sounds,.v-application .no-favorites{height:var(--list)!important}
+.v-application .no-tabs{height:calc(100vh - var(--top) - 12px)!important}
+
+/* sons */
+#list-view{padding:0 4px 0 0;scrollbar-gutter:stable}
+#list-view .v-list-item{min-height:44px;padding:0 6px 0 14px;border-radius:6px}
+#list-view .v-list-item::before{border-radius:6px;opacity:0!important}
+#list-view .v-list-item:hover{background:var(--hover)}
+.sx-lines #list-view .v-list-item{border-radius:0;border-bottom:1px solid color-mix(in srgb,var(--text) 20%,transparent)}
+.sx-lines #list-view .v-list-item::before{border-radius:0}
+#list-view .v-list-item__content{flex-wrap:nowrap;padding:0;gap:12px}
+#list-view .v-list-item__title{flex:0 1 auto;font-size:.95rem;line-height:1.4}
+#list-view .v-list-item__action-text{flex:none;padding:1px 8px;border:1px solid var(--line);border-bottom-width:2px;border-radius:6px;font-size:.75rem;color:var(--soft)!important}
+#list-view .v-list-item .v-btn{opacity:0;width:34px;height:34px;color:var(--soft)}
+#list-view .v-list-item:hover .v-btn,#list-view .v-list-item .v-btn:focus-visible,#list-view .v-list-item .v-btn.sx-on{opacity:1}
+#list-view .v-list-item .v-icon{font-size:20px}
+#grid-view .v-btn,.launchpad-button{border-radius:6px;background:var(--raise)!important;border:1px solid var(--line)}
+#launchpad-view{padding:4px 4px 0 0!important}
+#grid-view .row{margin:0 -4px}
+#grid-view .col{margin:4px!important}
+
+/* o som que está tocando */
+#list-view .sx-playing,#list-view .sx-playing:hover{background:color-mix(in srgb,var(--duck) 14%,transparent)}
+.sx-playing .v-list-item__title{color:var(--ink);font-weight:500}
+.sx-playing .v-list-item__content::before{content:"";flex:none;width:14px;height:14px;background:linear-gradient(var(--duck) 0 0) 0 100%/3px 40%,linear-gradient(var(--duck) 0 0) 50% 100%/3px 100%,linear-gradient(var(--duck) 0 0) 100% 100%/3px 65%;background-repeat:no-repeat;animation:sx-bars .9s steps(5) infinite alternate}
+.sx-paused .v-list-item__content::before{background:linear-gradient(var(--duck) 0 0) 2px 50%/3px 12px,linear-gradient(var(--duck) 0 0) 9px 50%/3px 12px;background-repeat:no-repeat;animation:none}
+#grid-view .sx-paused,.launchpad-button.sx-paused{border-style:dashed}
+#grid-view .sx-playing,.launchpad-button.sx-playing{border-color:var(--duck);color:var(--ink)!important}
+@keyframes sx-bars{to{background-size:3px 95%,3px 35%,3px 80%}}
+@media(prefers-reduced-motion:reduce){.sx-playing .v-list-item__content::before{animation:none}}
+
+/* botões laterais */
+.v-main .container>.row:nth-child(3)>.col:last-child .v-btn{justify-content:flex-start;height:40px;margin-bottom:2px!important;padding:0 12px;border-radius:6px;background:none!important;color:var(--soft)!important;font-size:.9rem}
+.v-main .container>.row:nth-child(3)>.col:last-child .v-btn:hover{background:var(--hover)!important;color:var(--text)!important}
+.v-main .container>.row:nth-child(3)>.col:last-child .v-btn::before{display:none}
+.v-main .container>.row:nth-child(3)>.col:last-child .v-btn .v-icon{margin:0 12px 0 0;font-size:20px}
+.v-main .container>.row:nth-child(3)>.col:last-child .v-btn__content{justify-content:flex-start}
+
+/* tocando agora, janelas e menus */
+.v-application .v-footer{height:56px;max-height:56px!important;padding:0 16px;border-radius:0!important;background:var(--raise)!important;border-top:1px solid var(--line)}
+.v-application .v-footer .row{margin:0!important;align-items:center}
+.v-application .v-footer .row>.col-1{flex:0 0 220px;max-width:220px;padding-right:12px;font-weight:500}
+.v-application .v-footer .v-input__prepend-outer,.v-application .v-footer .v-input__append-outer{font-size:.8rem;color:var(--soft);font-variant-numeric:tabular-nums}
+.v-application .v-dialog{border-radius:10px;box-shadow:0 12px 32px #0006}
+.v-application .v-dialog>.v-card,.v-application .v-menu__content .v-list,.v-application .v-navigation-drawer,.v-application .v-navigation-drawer .v-toolbar{background:var(--raise)!important}
+.v-application .v-menu__content{border-radius:10px;box-shadow:0 6px 20px #0004;border:1px solid var(--line)}
+.v-application .v-text-field--outlined{border-radius:6px}
+.v-application .v-text-field--outlined:not(.v-input--is-focused) fieldset{border-color:var(--line)}
+.v-application .v-divider{border-color:var(--line)!important}
+.v-application .v-dialog .v-btn{border-radius:6px}
+::-webkit-scrollbar{width:10px;height:10px}
+::-webkit-scrollbar-thumb{background:#8886;border-radius:5px;border:3px solid transparent;background-clip:padding-box}
+::-webkit-scrollbar-track,::-webkit-scrollbar-corner{background:transparent}
+
+@media(max-width:1080px){
+.v-application{--top:120px}
+.v-main .container{grid-template-columns:auto minmax(0,1fr) 260px;grid-template-rows:64px 56px minmax(0,1fr)}
+.v-main .container>.row:nth-child(1)>.col:last-child{grid-area:1/3}
+.v-main .container>.row:nth-child(2)>.col:nth-child(1){grid-area:2/1}
+.v-main .container>.row:nth-child(2)>.col:nth-child(2){grid-area:2/2/3/4}
+.v-main .container>.row:nth-child(3){grid-area:3/1/4/4}
+}
+@media(max-width:760px){
+.v-main .container>.row:nth-child(2) .row .text-truncate{display:none}
+.v-main .container>.row:nth-child(3)>.col:last-child{width:44px;margin-left:8px}
+.v-main .container>.row:nth-child(3)>.col:last-child .v-btn{min-width:0;font-size:0}
+}
+
+/* acertos */
+.v-main .container>.row:nth-child(2)>.col:nth-child(1){justify-self:start}
+#grid-view,#launchpad-view,.v-main .container>.row:nth-child(3)>.col:last-child{overflow-x:hidden}
+#grid-view .row{margin:0 0 0 -4px}
+.launchpad-button>span.v-btn__content .content .favorite-indicator{margin:5px 0 0 6px}
+.launchpad-button>span.v-btn__content .content .key-indicator{margin:4px 7px 0 0;font-size:.8rem}
+.launchpad-button>span.v-btn__content .content .text{padding:0 24px;line-height:1.15}
+
+/* contagem, filtros e separação */
+.v-application{--list:calc(100vh - var(--top) - 52px - 48px - 12px - var(--foot))}
+.v-application .no-sounds,.v-application .no-favorites{height:calc(var(--list) + 48px)!important}
+.sx-tab-count{margin-left:7px;font-size:.78rem;font-weight:400;color:var(--soft)}
+.sx-bar{position:relative;display:flex;align-items:center;gap:12px;height:40px;margin-bottom:8px}
+.sx-filter{display:flex;align-items:center;gap:8px;flex:0 1 210px;min-width:120px;height:36px;padding:0 12px;border-radius:6px;background:var(--hover);color:var(--soft)}
+.sx-filter:focus-within{outline:2px solid var(--duck);outline-offset:-2px}
+.sx-filter input{width:100%;min-width:0;color:var(--text);font-size:.9rem;outline:none!important}
+.sx-filter input::placeholder{color:var(--soft)}
+.sx-chips{display:flex;gap:6px;flex:1 1 0;min-width:0;overflow-x:auto;scrollbar-width:none}
+.sx-chips::-webkit-scrollbar{display:none}
+.v-application .sx-chip{flex:none;height:32px;padding:0 10px;border-radius:6px;color:var(--soft);font-size:.86rem;white-space:nowrap}
+.v-application .sx-chip:hover{background:var(--hover);color:var(--text)}
+.v-application .sx-chip.sx-active{background:var(--line);color:var(--text);font-weight:500}
+.sx-count{margin-left:6px;font-weight:400;opacity:.75;font-variant-numeric:tabular-nums}
+.sx-split{flex:none;display:flex;align-items:center;gap:8px;font-size:.86rem;color:var(--soft)}
+.sx-empty{position:absolute;z-index:1;top:96px;left:0;right:0;text-align:center;color:var(--soft)}
+/* O título do grupo fica preso no topo enquanto os sons dele passam */
+#list-view .v-list-item-group>div{display:contents}
+.sx-head{position:sticky;top:0;z-index:2;display:flex;align-items:center;padding:16px 14px 6px;background:var(--bg);font-size:.92rem;font-weight:500;color:var(--text)}
+.sx-head .sx-count{color:var(--soft);opacity:1}
+.sx-head::after{content:"";flex:1;height:1px;margin-left:12px;background:var(--line)}
+.sx-by-type~* .sx-meta span:first-child{display:none}
+.sx-rule{flex:none;align-self:center;width:1px;height:18px;margin:0 4px;background:var(--line)}
+.sx-chips.sx-more-right{-webkit-mask-image:linear-gradient(90deg,#000 calc(100% - 32px),transparent);mask-image:linear-gradient(90deg,#000 calc(100% - 32px),transparent)}
+.sx-chips.sx-more-left{-webkit-mask-image:linear-gradient(270deg,#000 calc(100% - 32px),transparent);mask-image:linear-gradient(270deg,#000 calc(100% - 32px),transparent)}
+.sx-chips.sx-more-left.sx-more-right{-webkit-mask-image:linear-gradient(90deg,transparent,#000 32px,#000 calc(100% - 32px),transparent);mask-image:linear-gradient(90deg,transparent,#000 32px,#000 calc(100% - 32px),transparent)}
+#list-view .v-list-item-group>div:first-child .sx-head{padding-top:6px}
+.sx-meta{display:flex;flex:none;gap:14px;margin-left:auto;padding-right:8px;font-size:.78rem;color:var(--soft)}
+.sx-meta span:first-child{min-width:34px;text-align:right}
+.sx-meta span:last-child{min-width:38px;text-align:right;font-variant-numeric:tabular-nums}
+@media(max-width:1080px){.sx-split-label{display:none}}
+@media(max-width:760px){.sx-filter{flex-basis:120px}}
+.theme--dark.v-application{color-scheme:dark}
+.v-application .v-slider .v-slider__track-background.v-slider__track-background.v-slider__track-background{background:var(--line)!important;border-color:transparent!important}
+
+/* pausar, mover e arrastar */
+.v-main .container>.row:nth-child(2)>.col:nth-child(1){display:flex;align-items:center;gap:6px}
+.v-main .container>.row:nth-child(2)>.col:nth-child(1) .v-btn--block{flex:1 0 auto;min-width:0!important}
+.v-application .sx-pause{flex:none;width:40px;height:40px;border-radius:50%;font-size:22px;color:var(--text)}
+.v-application .sx-pause:hover{background:var(--hover)}
+.v-application .sx-pause:disabled{color:var(--soft);opacity:.45;background:none}
+.v-application .v-tab.sx-drop{background:color-mix(in srgb,var(--duck) 22%,transparent);color:var(--ink)!important;border-radius:10px 10px 0 0}
+.v-menu__content{max-height:80vh;overflow-y:auto}
+.sx-note{position:fixed;z-index:300;left:50%;bottom:76px;transform:translateX(-50%);padding:10px 16px;border-radius:6px;background:var(--text);color:var(--bg);font-weight:500;opacity:0;pointer-events:none;transition:opacity .15s}
+.sx-note.sx-show{opacity:1}
+
+/* configurações em seções */
+.settings-grid{display:grid!important;grid-template-columns:1fr 1fr!important;gap:14px 28px!important;width:100%;align-items:center}
+.settings-grid .v-input__prepend-outer{display:none}
+.settings-grid .v-input{min-width:0}
+.settings-grid .sx-section{grid-column:1/-1;margin-top:22px;margin-bottom:-4px;font-size:1.05rem;font-weight:500;color:var(--text)}
+.settings-grid .sx-section:first-child{margin-top:0}
+@media(max-width:640px){.settings-grid{grid-template-columns:1fr!important}}
+
+/* Etiqueta que segue o mouse ao mover um som */
+.v-application .sx-grab{position:fixed;left:0;top:0;z-index:300;max-width:260px;padding:7px 12px;border-radius:6px;background:var(--text);color:var(--bg);font-size:14px;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;pointer-events:none;box-shadow:0 3px 10px #0004;will-change:transform}
+/* Nos favoritos as abas ficam desligadas, mas ainda recebem o que é arrastado */
+.v-application .v-tab--disabled{pointer-events:none}
+.sx-dragging .v-application .v-tab--disabled,.sx-files .v-application .v-tab--disabled{pointer-events:auto!important}
+.sx-dragging,.sx-dragging .v-list-item,.sx-dragging .v-tab,.sx-dragging button{cursor:grabbing!important;user-select:none!important;-webkit-user-select:none!important}
+
+/* Temas Gruvbox (paleta de morhetz/gruvbox) */
+.sx-gruvbox .theme--dark.v-application{--bg:#1d2021;--raise:#282828;--hover:#ebdbb212;--line:#ebdbb224;--text:#ebdbb2;--soft:#a89984;--on:#1d2021;--ink:var(--duck);--red:#fb4934;--live:#b8bb26}
+.sx-gruvbox .theme--light.v-application{--bg:#fbf1c7;--raise:#f9f5d7;--hover:#3c383612;--line:#3c383629;--text:#3c3836;--soft:#665c54;--on:#fbf1c7;--ink:var(--duck);--red:#9d0006;--live:#79740e}
+/* Paletas de catppuccin, nordtheme, draculatheme, folke/tokyonight e rose-pine; os tons de --soft foram ajustados para dar leitura */
+.sx-mocha .v-application{--bg:#1e1e2e;--raise:#313244;--hover:#cdd6f412;--line:#cdd6f424;--text:#cdd6f4;--soft:#a6adc8;--on:#1e1e2e;--ink:var(--duck);--red:#f38ba8;--live:#a6e3a1}
+.sx-latte .v-application{--bg:#eff1f5;--raise:#fff;--hover:#4c4f6912;--line:#4c4f6929;--text:#4c4f69;--soft:#5c5f77;--on:#fff;--ink:var(--duck);--red:#d20f39;--live:#2c7a1c}
+.sx-nord .v-application{--bg:#2e3440;--raise:#3b4252;--hover:#eceff412;--line:#eceff424;--text:#eceff4;--soft:#b8c2d4;--on:#2e3440;--ink:var(--duck);--red:#d9818a;--live:#a3be8c}
+.sx-dracula .v-application{--bg:#282a36;--raise:#343746;--hover:#f8f8f212;--line:#f8f8f224;--text:#f8f8f2;--soft:#b0b7d6;--on:#282a36;--ink:var(--duck);--red:#ff5555;--live:#50fa7b}
+.sx-tokyo .v-application{--bg:#1a1b26;--raise:#24283b;--hover:#c0caf512;--line:#c0caf524;--text:#c0caf5;--soft:#9aa5ce;--on:#1a1b26;--ink:var(--duck);--red:#f7768e;--live:#9ece6a}
+.sx-rosepine .v-application{--bg:#191724;--raise:#26233a;--hover:#e0def412;--line:#e0def424;--text:#e0def4;--soft:#a5a1bd;--on:#191724;--ink:var(--duck);--red:#eb6f92;--live:#9ccfd8}
+.v-application .v-btn.primary:not(.v-btn--disabled){color:var(--on)!important}
+.sx-palette .v-application .red--text{color:var(--red)!important;caret-color:var(--red)!important}
+.sx-palette .v-application .v-label,.sx-palette .v-application .v-input input,.sx-palette .v-application .v-input textarea,.sx-palette .v-application .v-select__selection,.sx-palette .v-application .v-card__text,.sx-palette .v-application .v-card__title,.sx-palette .v-application .v-list-item__title{color:var(--text)!important}
+.sx-palette .v-application .sx-playing .v-list-item__title{color:var(--ink)!important}
+
+/* logo: verde original, ou as cores do tema */
+.sx-logo{display:block;flex:none;width:44px;height:44px}
+.sx-logo svg{display:block;width:100%;height:100%}
+.sx-l1{fill:#0dbc94}.sx-l2{fill:#fff}.sx-l3{fill:#075e4a}.sx-l4{stroke:#075e4a}
+.sx-palette .sx-l1,.sx-palette .sx-l3{fill:var(--duck)}.sx-palette .sx-l2{fill:var(--bg)}.sx-palette .sx-l4{stroke:var(--duck)}
+.sx-gruvbox .theme--dark .sx-l2{fill:#fbf1c7}.sx-gruvbox .theme--dark .sx-l3{fill:#282828}.sx-gruvbox .theme--dark .sx-l4{stroke:#282828}
+.sx-gruvbox .theme--light .sx-l2{fill:#fbf1c7}.sx-gruvbox .theme--light .sx-l3{fill:#3c3836}.sx-gruvbox .theme--light .sx-l4{stroke:#3c3836}
+
+/* enviar som para */
+.sx-output{position:relative;width:100%}
+.v-application .sx-output button{color:var(--text);text-align:left}
+.v-application .sx-output-button{display:flex;align-items:center;gap:10px;width:100%;height:48px;padding:0 12px 0 8px;border-radius:6px;background:var(--raise);border:1px solid var(--line)}
+.v-application .sx-output-button:hover,.v-application .sx-open .sx-output-button{border-color:var(--duck)}
+.v-application .sx-output-button:disabled{opacity:.6;border-color:var(--line)}
+.sx-output-button>.mdi{color:var(--soft);font-size:20px;transition:transform .15s}
+.sx-open .sx-output-button>.mdi{transform:rotate(180deg)}
+.sx-output img,.sx-face{flex:none;width:30px;height:30px;border-radius:6px;object-fit:contain}
+.sx-face{display:grid;place-items:center;background:var(--line);color:var(--text);font-weight:500}
+.sx-face .mdi{font-size:18px}
+.sx-names{flex:1 1 0;min-width:0;display:flex;flex-direction:column;line-height:1.25}
+.sx-names b,.sx-names small{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sx-names b{font-size:.92rem;font-weight:500}
+.sx-names small{font-size:.76rem;color:var(--soft)}
+.sx-names small.sx-live{color:var(--live,var(--ink))}
+.sx-dot{flex:none;width:9px;height:9px;border-radius:50%;border:2px solid var(--soft)}
+.sx-dot.sx-live{border:0;background:var(--live,var(--ink))}
+.sx-panel{position:absolute;z-index:200;top:calc(100% + 6px);right:0;width:max(100%,300px);max-height:70vh;overflow-y:auto;padding:6px;border-radius:10px;background:var(--raise);border:1px solid var(--line);box-shadow:0 6px 20px #0004}
+.v-application .sx-app{display:flex;align-items:center;gap:10px;width:100%;padding:8px;border-radius:6px}
+.v-application .sx-app:hover{background:var(--hover)}
+.sx-app>.mdi{flex:none;width:20px;font-size:20px;color:var(--ink)}
+.sx-app>.mdi-checkbox-blank-outline{color:var(--soft)}
+.v-application .sx-panel p{margin:6px 8px;font-size:.82rem;color:var(--soft)}
+.sx-many{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:6px;padding:10px 8px 6px;border-top:1px solid var(--line);font-size:.86rem;cursor:pointer}
+.sx-many input{width:18px;height:18px;accent-color:var(--duck)}
+
+/* tempo que segue o mouse */
+.v-application .sx-clock{position:fixed;z-index:310;left:0;top:0;display:flex;align-items:center;gap:6px;padding:5px 10px;border-radius:6px;background:var(--text);color:var(--bg);font-size:.88rem;font-weight:600;font-variant-numeric:tabular-nums;pointer-events:none;box-shadow:0 3px 10px #0004}
+.sx-clock .mdi{font-size:17px}
+
+/* arrastar: as abas viram alvo */
+.sx-moving .v-application .v-tab:not(.v-tab--active){color:var(--text)!important;box-shadow:inset 0 0 0 1px var(--line);border-radius:10px 10px 0 0}
+.v-application .v-tab.sx-before{box-shadow:inset 3px 0 0 var(--duck)}
+.v-application .v-tab.sx-after{box-shadow:inset -3px 0 0 var(--duck)}
+
+/* renomear e ajuda */
+.v-application .sx-dialog{margin:auto;width:min(420px,90vw);padding:22px;border:1px solid var(--line);border-radius:10px;background:var(--raise);color:var(--text)}
+.sx-dialog::backdrop{background:#0008}
+.sx-dialog h2{margin-bottom:14px;font-size:1.1rem;font-weight:500}
+.v-application .sx-dialog input{width:100%;height:42px;padding:0 12px;border-radius:6px;background:var(--hover);color:var(--text)}
+.sx-dialog form>div{display:flex;justify-content:flex-end;gap:8px;margin-top:18px}
+.v-application .sx-dialog button{height:38px;padding:0 16px;border-radius:6px;color:var(--text)}
+.v-application .sx-dialog button:hover{background:var(--hover)}
+.v-application .sx-dialog .sx-main,.v-application .sx-dialog .sx-main:hover{background:var(--duck);color:var(--on);font-weight:500}
+.sx-me{display:flex;align-items:center;gap:12px;margin-bottom:8px;color:var(--text)}
+.sx-me strong{font-size:1.1rem;font-weight:500}
+.v-application .sx-me p,.v-application .sx-origin{margin:0}
+.v-application .sx-origin{margin:14px 0 4px;padding-top:12px;border-top:1px solid var(--line)}
+.v-application .sx-link{display:flex;align-items:center;gap:10px;width:100%;padding:6px 8px;border-radius:6px;color:var(--text);text-align:left}
+.v-application .sx-link:hover{background:var(--hover)}
+.sx-link .mdi{font-size:20px;color:var(--soft)}
+
+/* detalhes que o navegador desenha */
+.v-application ::selection{background:color-mix(in srgb,var(--duck) 35%,transparent)}
+.v-application input,.v-application textarea{caret-color:var(--ink)}
+.v-application code{padding:1px 6px;border:1px solid var(--line);border-radius:4px;background:var(--hover);color:var(--text);font:inherit;font-size:.85em}
+
+/* lista do Separar por */
+.sx-split{position:relative}
+.v-application .sx-split-button{display:flex;align-items:center;gap:6px;height:32px;padding:0 8px 0 10px;border-radius:6px;background:var(--hover);color:var(--text)}
+.sx-split-button .mdi{font-size:18px;color:var(--soft)}
+.sx-split .sx-panel{width:max-content;min-width:100%}
+.sx-split .sx-app{justify-content:space-between;gap:20px;color:var(--text)}
+
+/* textos e ícones que ficavam em branco puro, fora do tema */
+.v-application .v-select__selection,.v-application .v-list-item__title,.v-application .v-footer,.v-application .v-card,.v-application .v-card__title,.v-application .v-label,.v-application .v-input input,.v-application .v-input textarea{color:var(--text)}
+.v-application .v-icon:not([class*="--text"]):not(.v-icon--disabled){color:var(--text)}
+.v-application .v-btn .v-icon:not([class*="--text"]),.v-application .v-toolbar .v-icon,.v-application .v-alert .v-icon{color:inherit}
+.v-application .v-footer .v-btn--icon{color:var(--text)}
+
+/* abertura e desempenho */
+.sx-loading .no-tabs{visibility:hidden}
+#list-view .v-list-item{contain:layout style}
+#systemInfoArea{font-size:.88rem;line-height:1.55;white-space:pre-wrap;overflow-wrap:anywhere}
+.v-application .v-select__selections,.v-application .v-select__selections :not(.v-icon){color:var(--text)}
+.v-application .v-alert.info{background:var(--hover)!important;color:var(--text)}
+
+/* tamanho do texto: o Vuetify fixava campos em pixels, e as linhas crescem junto com a letra */
+.v-application,.v-application .v-input,.v-application .v-label{font-size:1rem}
+#list-view .v-list-item{min-height:max(44px,2.5rem)}
+.v-application .sx-grab{font-size:.875rem}
+.v-application .v-select__selection,.v-application .v-text-field input{line-height:1.4;max-height:none}
+.v-application .v-select__selection--comma{margin:5px 4px 5px 0}
+.v-application .v-text-field .v-label{height:auto;line-height:1.3}
+.v-application .settings-grid .v-text-field{padding-top:max(12px,.95rem)}
+.v-application .settings-grid .v-text-field .v-label--active{transform:translateY(-1.2rem) scale(.75)}
+.v-application .settings-grid .v-input--checkbox .v-label{line-height:1.25}
+
+/* número do volume: etiqueta embaixo da bolinha, porque em cima o topo da janela cortava */
+.v-application .v-slider__thumb-label.v-slider__thumb-label{left:0;top:14px;bottom:auto;width:auto!important;min-width:34px;height:24px!important;padding:0 8px;border-radius:6px;background:var(--text)!important;border-color:var(--text)!important;color:var(--bg);font-size:.8rem;font-weight:600;font-variant-numeric:tabular-nums;transform:translateX(-50%)!important;box-shadow:0 3px 10px #0004}
+.v-application .v-slider__thumb-label>div{transform:none!important;color:var(--bg)}
+.v-application .v-slider__thumb-label-container{z-index:5}
+/* a bolinha acompanha o mouse na hora (a barra do som que está tocando continua deslizando) */
+.v-application .container .v-slider__thumb-container,.v-application .container .v-slider__track-fill,.v-application .container .v-slider__track-background{transition:none}
+
+/* divisões */
+.v-main .container>.row:nth-child(3)>.col:last-child{border-left:1px solid var(--line);padding-left:8px}
+.v-main .container>.row:nth-child(3)>.col:last-child>.spacer{border-bottom:1px solid var(--line);margin-bottom:8px}
+/* título e botões parados e só o miolo rolando. Com "position:sticky" a barra do OK ficava presa no meio */
+.v-application .v-dialog:not(.v-bottom-sheet)>.v-card{display:flex;flex-direction:column;max-height:90vh}
+.v-application .v-dialog>.v-card>.v-card__title{flex:none;border-bottom:1px solid var(--line)}
+.v-application .v-dialog>.v-card>.v-card__text{flex:1 1 auto;min-height:0;overflow:hidden auto;padding-top:12px}
+.v-application .v-dialog>.v-card>.v-card__actions{flex:none;padding:10px 16px;border-top:1px solid var(--line)}
+.v-application .settings-grid .sx-section:not(:first-child){margin-top:8px;padding-top:16px;border-top:1px solid var(--line)}
+.v-application .v-navigation-drawer .v-toolbar{border-bottom:1px solid var(--line)}
+.v-menu__content .v-list-item:not(:has(.mdi-folder-move-outline))+.v-list-item:has(.mdi-folder-move-outline),.v-menu__content .v-list-item:has(.mdi-delete-circle-outline),.v-menu__content .v-list-item:has(.mdi-delete-outline){border-top:1px solid var(--line)}
+
+/* o que ainda vinha com a cara padrão */
+.v-application .v-bottom-sheet.v-dialog{border-radius:10px 10px 0 0}
+.v-application .v-bottom-sheet .v-list{background:var(--raise)!important}
+.v-application .v-tooltip__content{background:var(--text)!important;color:var(--bg);border-radius:6px;font-weight:500}
+.v-application .v-pagination__item,.v-application .v-pagination__navigation{background:var(--raise);color:var(--text);border:1px solid var(--line);box-shadow:none}
+.v-application .v-pagination__item--active{background:var(--duck)!important;color:var(--on)}
+.v-application .v-snack__wrapper{background:var(--raise)!important;color:var(--text);border:1px solid var(--line);border-radius:10px}
+.Vue-Toastification__toast{border-radius:8px;box-shadow:0 6px 20px #0004;font-family:Roboto,sans-serif}
+.Vue-Toastification__toast--error{background:#9d2b2b}
+.v-application .v-dialog .v-card--outlined>.v-card__title{margin-bottom:12px;border-bottom:1px solid var(--line)}
+/* o topo do painel usava letra branca, que sumia nos temas claros */
+.v-application .v-navigation-drawer .v-toolbar,.v-application .v-navigation-drawer .v-toolbar__title,.v-application .v-navigation-drawer .v-toolbar .v-btn{color:var(--text)!important}
+
+/* caixa de atalhos da busca, botões e avisos vermelhos/laranja: nas cores do tema */
+.v-application .v-alert.v-alert--text{background:var(--hover);color:var(--text)!important}
+.v-application .v-alert.v-alert--text::before{display:none}
+.v-application .v-btn.red,.v-application .v-toolbar.red{background:var(--red,#e0555a)!important;border-color:var(--red,#e0555a)!important;color:var(--on)!important}
+.v-application .v-toolbar.orange{background:var(--duck)!important;border-color:var(--duck)!important;color:var(--on)!important}
+/* o topo do painel já tem linha, a sombra junto ficava uma faixa grossa */
+.v-application .v-navigation-drawer .v-toolbar{box-shadow:none!important}
+
+/* uma linha entre cada botão da coluna, na mesma cor das linhas entre os sons */
+.sx-side-lines .v-main .container>.row:nth-child(3)>.col:last-child .v-btn{height:44px;margin-bottom:0!important;border-radius:0;border-bottom:1px solid color-mix(in srgb,var(--text) 20%,transparent)}
+.sx-side-lines .v-main .container>.row:nth-child(3)>.col:last-child>.spacer{margin-bottom:0;border-bottom-color:color-mix(in srgb,var(--text) 20%,transparent)}
+
+/* Favoritos ou modo playlist ligados: antes não dava para ver qual estava ativo */
+.v-main .container>.row:nth-child(3)>.col:last-child .v-btn.primary{background:var(--hover)!important;color:var(--text)!important;border-color:color-mix(in srgb,var(--text) 20%,transparent)!important}
+.v-main .container>.row:nth-child(3)>.col:last-child .v-btn.primary .v-icon{color:var(--duck)}
+/* janela estreita: os ícones da coluna ficavam cortados ao meio */
+@media(max-width:760px){
+.v-main .container>.row:nth-child(3)>.col:last-child{width:49px;padding-left:4px}
+.v-main .container>.row:nth-child(3)>.col:last-child .v-btn{justify-content:center;padding:0}
+.v-main .container>.row:nth-child(3)>.col:last-child .v-btn .v-icon{margin:0}
+.v-main .container>.row:nth-child(3)>.col:last-child .v-btn__content{justify-content:center}
+}

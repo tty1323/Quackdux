@@ -1,4 +1,6 @@
 #if defined(__linux__)
+#include <chrono>
+#include <map>
 #include "icons.hpp"
 #include <dlfcn.h>
 #include <fancy.hpp>
@@ -80,6 +82,13 @@ namespace Soundux::Objects
             return cache.at(pid);
         }
 
+        /* A lista de apps é consultada a cada poucos segundos, e varrer as janelas de novo engasgava a tela */
+        static std::map<int, std::chrono::steady_clock::time_point> missed;
+        if (recursive && missed.count(pid) && std::chrono::steady_clock::now() - missed.at(pid) < std::chrono::minutes(1))
+        {
+            return std::nullopt;
+        }
+
         LibWnck::forceUpdate(screen);
         auto *windows = LibWnck::getScreenWindows(screen);
 
@@ -129,6 +138,10 @@ namespace Soundux::Objects
             }
         }
 
+        if (recursive)
+        {
+            missed[pid] = std::chrono::steady_clock::now();
+        }
         Fancy::fancy.logTime().warning() << "Could not find proccess with id " >> pid << std::endl;
         return std::nullopt;
     }

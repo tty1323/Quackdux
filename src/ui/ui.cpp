@@ -828,7 +828,6 @@ namespace Soundux::Objects
             Globals::gAudio.stopAll();
         }
 
-        onAllSoundsFinished();
         groupedSounds->clear();
 
 #if defined(__linux__)
@@ -844,6 +843,8 @@ namespace Soundux::Objects
             }
         }
 #endif
+        /* Depois de desligar o repasse, para a tela limpar tudo */
+        onAllSoundsFinished();
     }
     std::optional<Sound> Window::setCustomLocalVolume(const std::uint32_t &id, const std::optional<int> &localVolume)
     {
@@ -1222,6 +1223,12 @@ namespace Soundux::Objects
             {
                 onError(Enums::ErrorCode::FailedToStartPassthrough);
             }
+        }
+        else
+        {
+            /* Sem app de saída nada é repassado, então não pode aparecer como ligado */
+            onError(Enums::ErrorCode::FailedToStartPassthrough);
+            success = false;
         }
 
         return success;

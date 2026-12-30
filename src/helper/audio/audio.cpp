@@ -498,17 +498,6 @@ namespace Soundux::Objects
     }
     std::vector<AudioDevice> Audio::getAudioDevices()
     {
-        std::string defaultName;
-        {
-            ma_device device;
-            ma_device_config deviceConfig = ma_device_config_init(ma_device_type_playback);
-            if (ma_device_init(nullptr, &deviceConfig, &device) == MA_SUCCESS)
-            {
-                defaultName = device.playback.name;
-                ma_device_uninit(&device);
-            }
-        }
-
         ma_context context;
 
         if (ma_context_init(nullptr, 0, nullptr, &context) != MA_SUCCESS)
@@ -536,12 +525,27 @@ namespace Soundux::Objects
             AudioDevice device;
             device.raw = rawDevice;
             device.name = rawDevice.name;
-            device.isDefault = rawDevice.name == defaultName;
+            device.isDefault = rawDevice.isDefault;
 
             playBackDevices.emplace_back(device);
         }
 
         ma_context_uninit(&context);
+
+        /* Só abre um dispositivo de verdade (lento) se o sistema de som não disser qual é o padrão */
+        if (std::none_of(playBackDevices.begin(), playBackDevices.end(), [](const auto &item) { return item.isDefault; }))
+        {
+            ma_device device;
+            ma_device_config deviceConfig = ma_device_config_init(ma_device_type_playback);
+            if (ma_device_init(nullptr, &deviceConfig, &device) == MA_SUCCESS)
+            {
+                for (auto &item : playBackDevices)
+                {
+                    item.isDefault = item.name == device.playback.name;
+                }
+                ma_device_uninit(&device);
+            }
+        }
 
         for (auto it = playBackDevices.begin(); it != playBackDevices.end(); it++)
         {

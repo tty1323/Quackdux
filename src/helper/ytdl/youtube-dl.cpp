@@ -9,7 +9,12 @@ namespace Soundux::Objects
     const std::regex YoutubeDl::urlRegex(
         R"(https?:\/\/(www\.)?[-a-zA-Z0-9@:%._\+~#=]{1,256}\.[a-zA-Z0-9()]{1,6}\b([-a-zA-Z0-9()@:%_\+.~#?&\/\/=]*))");
 
+    /* Perguntar a versão ao yt-dlp leva uns 250 ms: roda em paralelo à abertura, e quem precisar espera */
     void YoutubeDl::setup()
+    {
+        std::call_once(checked, [this] { check(); });
+    }
+    void YoutubeDl::check()
     {
         const auto works = [](const std::vector<std::string> &command) {
             TinyProcessLib::Process process(
@@ -38,6 +43,7 @@ namespace Soundux::Objects
     }
     std::optional<nlohmann::json> YoutubeDl::getInfo(const std::string &url)
     {
+        setup();
         if (!isAvailable)
         {
             return std::nullopt;
@@ -104,6 +110,7 @@ namespace Soundux::Objects
     }
     bool YoutubeDl::download(const std::string &url)
     {
+        setup();
         if (!isAvailable)
         {
             Globals::gGui->onError(Enums::ErrorCode::YtdlNotFound);
@@ -186,8 +193,9 @@ namespace Soundux::Objects
         }
         finished.wait_for(lock, std::chrono::seconds(5), [this] { return processes.empty(); });
     }
-    bool YoutubeDl::available() const
+    bool YoutubeDl::available()
     {
+        setup();
         return isAvailable;
     }
 } // namespace Soundux::Objects

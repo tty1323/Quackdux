@@ -242,7 +242,9 @@ namespace Soundux::Objects
                 }
                 promise.resolve(durations);
             }));
-        webview->expose(Webview::Function("isYoutubeDLAvailable", []() { return Globals::gYtdl.available(); }));
+        webview->expose(Webview::AsyncFunction("isYoutubeDLAvailable", [](Webview::Promise promise) {
+            promise.resolve(Globals::gYtdl.available());
+        }));
         webview->expose(
             Webview::AsyncFunction("getYoutubeDLInfo", [this](Webview::Promise promise, const std::string &url) {
                 promise.resolve(Globals::gYtdl.getInfo(url));
@@ -571,7 +573,13 @@ namespace Soundux::Objects
     void WebView::onAllSoundsFinished()
     {
         Window::onAllSoundsFinished();
-        webview->callFunction<void>(Webview::JavaScriptFunction("window.getStore().commit", "clearCurrentlyPlaying"));
+        bool keepPassthrough = false;
+#if defined(__linux__)
+        /* O repasse de um app segue ligado quando os sons acabam, e precisa do botão de parar */
+        keepPassthrough = Globals::gAudioBackend && !Globals::gAudioBackend->currentlyPassedThrough().empty();
+#endif
+        webview->callFunction<void>(
+            Webview::JavaScriptFunction("window.getStore().commit", "clearCurrentlyPlaying", keepPassthrough));
     }
     void WebView::onSwitchOnConnectDetected(bool state)
     {

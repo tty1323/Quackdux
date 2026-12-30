@@ -1,3 +1,4 @@
+#include <future>
 #include <backward.hpp>
 #include <core/enums/enums.hpp>
 #include <core/global/globals.hpp>
@@ -106,7 +107,7 @@ int main(int argc, char **arguments)
 #endif
 
     gAudio.setup();
-    gYtdl.setup();
+    const auto ytdlCheck = std::async(std::launch::async, [] { Soundux::Globals::gYtdl.setup(); });
 
 #if defined(__linux__)
     if (gAudioBackend && gSettings.audioBackend == BackendType::PulseAudio && gConfig.settings.useAsDefaultDevice)

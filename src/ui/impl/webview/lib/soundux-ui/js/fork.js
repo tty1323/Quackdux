@@ -1,0 +1,672 @@
+/* Quackdux, modificação do Soundux (GPLv3) feita por Trento em 2026: contagem, filtros, arrastar, temas e menus */
+(function () {
+  /* Usuário do Discord ou link de convite mostrado em Ajuda. Vazio = não aparece */
+  var CONTACT = '';
+  var LOGO = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="14" class="sx-l1"/><path class="sx-l2" d="M27 9a13 13 0 0 1 12.600 16.200c-.6 2.500-1.900 4.600-3.600 6.300 7.500-.6 12.500 3.800 20.500.3C57 44 50.500 54 40.500 54H26.500C17.500 54 12 48 12 41.500c0-5 2.500-8.500 6-11.500-1.700-1.600-3-3.700-3.600-6C10.500 24.500 6.500 22 6 16.800c3 1 6 .8 8.600-.7A13 13 0 0 1 27 9Z"/><circle cx="21" cy="19" r="2" class="sx-l3"/><g fill="none" class="sx-l4" stroke-linecap="round"><path stroke-width="3" d="M31.500 20C31.500 15 30.500 12 28 9.300"/><path stroke-width="8" d="M31.500 20.500v3"/><path stroke-width="4" d="M25.500 41v4M32.500 37.500v11M39.500 40v6"/></g></svg>';
+  var F, t = window.sxText;
+  document.documentElement.classList.add('sx-loading');
+
+  /* Tamanho do texto, em pixels da letra base. Aplicado aqui para a tela já abrir no tamanho certo */
+  var SIZES = [[14, 'small'], [16, 'normal'], [18, 'large'], [20, 'huge']], size = { px: 16 };
+  try { size.px = Number(localStorage.getItem('sx-size')) || 16; } catch (x) { /* sem armazenamento */ }
+  var resize = function () { document.documentElement.style.fontSize = size.px + 'px'; };
+  resize();
+  window.sxSizes = function () { return SIZES.map(function (s) { return { id: s[0], name: t(s[1]) }; }); };
+  window.sxSize = function (px) {
+    if (px) {
+      size.px = px;
+      resize();
+      try { localStorage.setItem('sx-size', px); } catch (x) { /* sem armazenamento */ }
+    }
+    return size.px;
+  };
+  /* Linhas entre os sons, na cor do tema */
+  var lines = { on: false };
+  try { lines.on = localStorage.getItem('sx-lines') === '1'; } catch (x) { /* sem armazenamento */ }
+  var rule = function () { document.documentElement.classList.toggle('sx-lines', lines.on); };
+  rule();
+  window.sxLines = function (on) {
+    if (on !== undefined) {
+      lines.on = !!on;
+      rule();
+      try { localStorage.setItem('sx-lines', on ? '1' : '0'); } catch (x) { /* sem armazenamento */ }
+    }
+    return lines.on;
+  };
+  /* Linhas entre os botões da coluna, ligadas até a pessoa desligar */
+  var between = { on: true };
+  try { between.on = localStorage.getItem('sx-side-lines') !== '0'; } catch (x) { /* sem armazenamento */ }
+  var betweenRule = function () { document.documentElement.classList.toggle('sx-side-lines', between.on); };
+  betweenRule();
+  window.sxSideLines = function (on) {
+    if (on !== undefined) {
+      between.on = !!on;
+      betweenRule();
+      try { localStorage.setItem('sx-side-lines', on ? '1' : '0'); } catch (x) { /* sem armazenamento */ }
+    }
+    return between.on;
+  };
+  var plain = function (s) { return s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase(); };
+  var ext = function (s) { return (s.path.split('.').pop() || '').toLowerCase(); };
+  var hasKey = function (s) { return !!(s.hotkeys && s.hotkeys.length); };
+  var reset = function () { F.q = ''; F.type = ''; F.fav = false; F.key = false; };
+
+  function groupOf(s) {
+    if (F.group === 'type') return [ext(s), ext(s)];
+    if (F.group === 'favorite') return s.isFavorite ? ['0', t('favorite')] : ['1', t('others')];
+    if (F.group === 'letter') { var c = plain(s.name.trim()).charAt(0); return /[a-z]/.test(c) ? [c, c.toUpperCase()] : ['', '#']; }
+    var d = F.length[s.path], n = !d ? 'dx' : d <= 10000 ? 'd0' : d <= 60000 ? 'd1' : d <= 300000 ? 'd2' : 'd3';
+    return [n, t(n)];
+  }
+
+  /* Devolve a aba só com o que deve aparecer. Os sons são os mesmos objetos, só a lista muda. */
+  window.sxView = function (tab) {
+    if (!F || !tab || tab.id !== F.tab) return tab;
+    var q = plain(F.q.trim());
+    /* Sem filtro devolve a mesma aba, assim a lista não é redesenhada ao trocar de pasta */
+    if (!q && !F.type && !F.fav && !F.key && !F.group) return tab;
+    var sounds = tab.sounds.filter(function (s) {
+      return (!q || plain(s.name).includes(q)) && (!F.type || ext(s) === F.type) && (!F.fav || s.isFavorite) && (!F.key || hasKey(s));
+    });
+    var heads = {};
+    if (F.group) {
+      var groups = {};
+      sounds.forEach(function (s) { var g = groupOf(s); (groups['_' + g[0]] = groups['_' + g[0]] || { label: g[1], list: [] }).list.push(s); });
+      sounds = [];
+      Object.keys(groups).sort(function (a, b) {
+        /* Tipos na mesma ordem dos botões: do que tem mais sons para o que tem menos */
+        return (F.group === 'type' ? groups[b].list.length - groups[a].list.length : 0) || (a < b ? -1 : 1);
+      }).forEach(function (k) {
+        var g = groups[k];
+        heads[g.list[0].id] = { label: g.label, count: g.list.length };
+        sounds = sounds.concat(g.list);
+      });
+    }
+    return Object.assign({}, tab, { sounds: sounds, heads: heads });
+  };
+  /* A playlist segue o que está na tela, a não ser que o som tocando não esteja nela */
+  window.sxQueue = function (tab, id) {
+    var seen = window.sxView(tab).sounds;
+    return seen.some(function (s) { return s.id === id; }) ? seen : tab.sounds;
+  };
+
+  /* Temas: 0 sistema, 1 escuro, 2 claro. Daqui em diante, a posição na lista + 3; as outras cores ficam no fork.css */
+  var PALETTES = [
+    ['gruvbox', 'Gruvbox', '#fe8019', true, 'dark'],
+    ['gruvbox', 'Gruvbox', '#af3a03', false, 'light'],
+    ['mocha', 'Catppuccin Mocha', '#cba6f7', true],
+    ['latte', 'Catppuccin Latte', '#8839ef', false],
+    ['nord', 'Nord', '#88c0d0', true],
+    ['dracula', 'Dracula', '#bd93f9', true],
+    ['tokyo', 'Tokyo Night', '#7aa2f7', true],
+    ['rosepine', 'Rosé Pine', '#ebbcba', true]
+  ];
+  window.sxThemes = function () {
+    return PALETTES.map(function (p, i) { return { id: i + 3, name: p[1] + (p[4] ? ' ' + t(p[4]) : ''), icon: p[3] ? 'mdi-palette' : 'mdi-palette-outline', color: p[2] }; });
+  };
+  /* Os desenhos da interface original são repintados: o verde vira a cor do tema, o resto sai do fundo e do texto */
+  var art = document.createElement('style'), painting, painted = '';
+  var blend = function (a, b, part) {
+    var x = parseInt(a.slice(1), 16), y = parseInt(b.slice(1), 16);
+    return '#' + [16, 8, 0].map(function (bit) { return Math.round((x >> bit & 255) * part + (y >> bit & 255) * (1 - part)).toString(16).padStart(2, '0'); }).join('');
+  };
+  var paint = function (accent) {
+    var app = document.querySelector('.v-application');
+    if (!app) { painting = setTimeout(paint, 100, accent); return; }
+    var css = getComputedStyle(app), text = css.getPropertyValue('--text').trim(), bg = css.getPropertyValue('--bg').trim();
+    /* É chamado a cada troca de aba, e reescrever os desenhos faz a tela recalcular tudo */
+    if (art.isConnected && painted === accent + text + bg) return;
+    painted = accent + text + bg;
+    var swap = { '#52b18c': accent };
+    [[0.14, ['#e6e6e6', '#f2f2f2', '#dce6f2', '#d0cde1', '#ffffff']], [0.22, ['#cccccc']], [0.3, ['#2f2e41', '#2d293d']], [0.4, ['#3f3d56', '#444053']], [0.48, ['#3a3768', '#4c4981', '#575a89']]].forEach(function (tone) {
+      tone[1].forEach(function (from) { swap[from] = blend(text, bg, tone[0]); });
+    });
+    art.textContent = Object.keys(window.sxArt).map(function (name) {
+      var svg = window.sxArt[name].replace(/#[0-9a-f]{6}\b/gi, function (c) { return swap[c.toLowerCase()] || c; });
+      /* Três deles são fundo de tela vazia, os outros são imagens */
+      var where = { undraw_compose_music_ovo2: '.no-sounds', undraw_Loving_it_re_jfh4: '.no-favorites', undraw_empty_xct9: '.no-tabs' }[name] || '.v-image__image[style*="' + name + '"]';
+      return '.v-application ' + where + '{background-image:url("data:image/svg+xml,' + encodeURIComponent(svg) + '")!important}';
+    }).join('');
+    if (!art.isConnected) document.head.appendChild(art);
+  };
+  var themed = null, systemDark = window.matchMedia('(prefers-color-scheme: dark)');
+  window.sxTheme = function (framework, theme) {
+    themed = [framework, theme];
+    var palette = PALETTES[theme - 3], dark = palette ? palette[3] : theme === 1 || (theme !== 2 && systemDark.matches), root = document.documentElement.classList;
+    framework.theme.themes[dark ? 'dark' : 'light'].primary = palette ? palette[2] : '#52b18c';
+    framework.theme.dark = dark;
+    PALETTES.forEach(function (p) { root.remove('sx-' + p[0]); });
+    root.toggle('sx-palette', !!palette);
+    if (palette) root.add('sx-' + palette[0]);
+    clearTimeout(painting);
+    painting = setTimeout(paint, 0, palette ? palette[2] : '#52b18c');
+  };
+  systemDark.addListener(function () { if (themed) window.sxTheme(themed[0], themed[1]); });
+
+  var previews = {};
+  window.sxWasPreview = function (id) { return !!previews[id]; };
+  window.sxPreview = function (id) {
+    window.previewSound(id).then(function (playing) { if (!playing) return;
+      previews[playing.id] = true;
+      window.sxStore.commit('addToCurrentlyPlaying', playing);
+    });
+  };
+  var askName = function (title, now, done) {
+    var box = document.createElement('dialog');
+    box.className = 'sx-dialog';
+    box.innerHTML = '<form method="dialog"><h2></h2><input type="text" maxlength="180" spellcheck="false"><div><button type="button"></button><button type="submit" class="sx-main"></button></div></form>';
+    var input = box.querySelector('input'), buttons = box.querySelectorAll('button');
+    box.querySelector('h2').textContent = title;
+    input.setAttribute('aria-label', title);
+    buttons[0].textContent = t('cancel');
+    buttons[1].textContent = t('save');
+    input.value = now;
+    buttons[0].addEventListener('click', function () { box.close(); });
+    box.addEventListener('close', function () { box.remove(); });
+    box.addEventListener('submit', function () {
+      var name = input.value.trim();
+      if (name && name !== now) done(name);
+    });
+    document.querySelector('.v-application').appendChild(box);
+    box.showModal();
+    input.select();
+  };
+  window.sxRename = function (sound) {
+    askName(t('renameTitle'), sound.name, function (name) {
+      window.renameSound(sound.id, name).then(function (ok) { return reload().then(function () { say(t(ok ? 'renamed' : 'renameFail')); }); });
+    });
+  };
+  /* Só o nome da aba muda, a pasta no disco continua igual */
+  window.sxRenameTab = function (tab) {
+    askName(t('renameTab'), tab.name, function (name) { window.renameTab(tab.id, name).then(reload); });
+  };
+
+  /* Informações do sistema: o programa manda "@chave=valor" e aqui entra o nome no idioma escolhido */
+  window.sxInfo = function (text) {
+    return text.replace(/^@(\w+)=/gm, function (all, key) { return (t('info') || {})[key] ? t('info')[key] + ': ' : all; });
+  };
+
+  /* Tempo que segue o mouse enquanto o botão está apertado na barra do som */
+  var seek = null, clock = null, clockTimer = null;
+  var time = function (ms) {
+    var s = Math.floor(ms / 1000), m = Math.floor(s / 60), h = Math.floor(m / 60), two = function (n) { return String(n).padStart(2, '0'); };
+    return (h ? h + ':' + two(m % 60) : m) + ':' + two(s % 60);
+  };
+  var hideClock = function () { if (clock) clock.remove(); clearInterval(clockTimer); clock = clockTimer = seek = null; };
+  var rowAt = function (e) {
+    var slider = e.target.closest && e.target.closest('[data-sx-length] .v-slider');
+    return slider ? { track: slider, row: slider.closest('[data-sx-length]') } : null;
+  };
+  var showClock = function (e) {
+    if (!seek) return;
+    var box = seek.track.getBoundingClientRect(), part = Math.max(0, Math.min(1, (e.clientX - box.left) / box.width));
+    var ms = part * Number(seek.row.dataset.sxLength), back = ms < seek.now;
+    if (!clock) {
+      clock = document.createElement('div');
+      clock.className = 'sx-clock';
+      clock.innerHTML = '<i class="mdi" aria-hidden="true"></i><span></span>';
+      document.querySelector('.v-application').appendChild(clock);
+      /* O som pode acabar com o mouse parado em cima da barra */
+      clockTimer = setInterval(function () { if (!seek || !seek.row.isConnected) hideClock(); }, 250);
+    }
+    clock.firstChild.className = 'mdi ' + (back ? 'mdi-rewind' : 'mdi-fast-forward');
+    clock.lastChild.textContent = time(ms);
+    var x = box.left + part * box.width, half = clock.offsetWidth / 2 + 4;
+    clock.style.transform = 'translate(' + (Math.max(half, Math.min(innerWidth - half, x)) - clock.offsetWidth / 2) + 'px,' + Math.max(4, box.top + box.height / 2 - clock.offsetHeight - 14) + 'px)';
+  };
+  document.addEventListener('pointerdown', function (e) {
+    var at = e.button === 0 && rowAt(e);
+    if (!at) return;
+    hideClock();
+    seek = at;
+    seek.now = Number(at.row.dataset.sxNow);
+    showClock(e);
+  }, true);
+  document.addEventListener('pointermove', function (e) { if (seek && !(e.buttons & 1)) hideClock(); showClock(e); }, true);
+  document.addEventListener('pointerup', hideClock, true);
+  window.addEventListener('blur', hideClock);
+
+  /* Mover e arrastar */
+  var reload = function () {
+    return window.getTabs().then(function (tabs) { window.sxStore.commit('setTabs', tabs); return window.sxStore.dispatch('getFavorites'); });
+  };
+  var note, noteTimer;
+  var say = function (text, keep) {
+    if (!note) { note = document.createElement('div'); note.className = 'sx-note'; note.setAttribute('role', 'status'); document.getElementById('app').appendChild(note); }
+    clearTimeout(noteTimer);
+    note.textContent = text;
+    note.classList.toggle('sx-show', !!text);
+    if (text && !keep) noteTimer = setTimeout(function () { note.classList.remove('sx-show'); }, 2500);
+  };
+  window.sxMove = function (sound, tabId) {
+    var name = window.sxStore.getters.tabs[tabId].name;
+    return window.moveSound(sound, tabId).then(function (ok) {
+      return reload().then(function () { say(ok ? t('moved') + ' ' + name : t('moveFail')); });
+    });
+  };
+  /* Só conta como pausado se nenhuma cópia desse som ainda estiver tocando */
+  window.sxHeld = function (playing, id) {
+    var same = playing.filter(function (p) { return p.sound && p.sound.id === id; });
+    return same.length > 0 && same.every(function (p) { return p.paused; });
+  };
+  window.sxPaused = function (paused) {
+    window.sxStore.commit('updateSoundPlayback', { currentPlayingSounds: window.sxStore.getters.currentPlayingSounds, paused: paused });
+  };
+
+  var writable = function (el) { return !!el && el.matches('input:not([readonly]):not([type=checkbox]),textarea'); };
+  var dragged = null, over = null;
+  var mark = function (el) { if (over !== el) { if (over) over.classList.remove('sx-drop'); over = el; if (el) el.classList.add('sx-drop'); } };
+  var tabAt = function (e) {
+    var el = e.target.closest && e.target.closest('.v-tab');
+    return el ? { el: el, id: Array.prototype.indexOf.call(el.parentNode.querySelectorAll('.v-tab'), el) } : null;
+  };
+  var hasFiles = function (e) { return dragged === null && Array.prototype.some.call(e.dataTransfer.types, function (x) { return x === 'Files' || x === 'text/uri-list'; }); };
+  /* Mover sons é feito aqui e não com o arrastar do WebKit, que falha no Wayland */
+  var press = null, chip = null, scroller = null, side = '', frame = 0, at = null, chipSize = null;
+  /* Com muitas abas, parar numa ponta da barra mostra as que estão escondidas */
+  var scrollTabs = function (e) {
+    var bar = document.querySelector('.v-tabs-bar'), box = bar && bar.getBoundingClientRect();
+    var next = !box || e.clientY < box.top || e.clientY > box.bottom ? '' : e.clientX < box.left + 48 ? 'prev' : e.clientX > box.right - 48 ? 'next' : '';
+    /* Só recomeça a contagem ao mudar de ponta, senão a mão tremendo nunca deixava a barra andar */
+    if (next === side) return;
+    side = next;
+    clearInterval(scroller);
+    if (side) scroller = setInterval(function () { var arrow = bar.querySelector('.v-slide-group__' + side + ':not(.v-slide-group__' + side + '--disabled)'); if (arrow) arrow.click(); }, 450);
+  };
+  var findSound = function (id) {
+    var found = null;
+    window.sxStore.getters.tabs.forEach(function (tab) { tab.sounds.forEach(function (s) { if (s.id === id) found = s; }); });
+    return found;
+  };
+  var tabUnder = function (e) { var el = document.elementFromPoint(e.clientX, e.clientY); return el && tabAt({ target: el }); };
+  /* Mudar a ordem das abas: a marca mostra de que lado a aba vai entrar */
+  var slot = null;
+  var aim = function (e) {
+    var tab = tabUnder(e);
+    if (slot) slot.el.classList.remove('sx-before', 'sx-after');
+    slot = null;
+    if (!tab) return;
+    var box = tab.el.getBoundingClientRect(), after = e.clientX > box.left + box.width / 2;
+    slot = { el: tab.el, index: tab.id + (after ? 1 : 0) };
+    tab.el.classList.add(after ? 'sx-after' : 'sx-before');
+  };
+  var moveTab = function (from, to) {
+    var store = window.sxStore, order = store.getters.tabs.slice(), active = store.getters.currentTab;
+    if (to > from) to--;
+    if (to === from) return;
+    order.splice(to, 0, order.splice(from, 1)[0]);
+    store.commit('setTabs', order);
+    store.dispatch('setActiveTabIndex', Math.max(0, order.indexOf(active)));
+    store.dispatch('moveTabs');
+  };
+  var stopDrag = function () {
+    if (chip) chip.remove();
+    if (dragged !== null) { mark(null); say(''); }
+    clearInterval(scroller);
+    cancelAnimationFrame(frame);
+    side = '';
+    frame = 0;
+    document.documentElement.classList.remove('sx-dragging', 'sx-moving');
+    if (slot) slot.el.classList.remove('sx-before', 'sx-after');
+    slot = null;
+    press = chip = dragged = null;
+  };
+  /* O mouse avisa muito mais vezes do que a tela desenha, então tudo é feito uma vez por quadro */
+  var follow = function () {
+    frame = 0;
+    if (!chip) return;
+    var x = Math.max(0, Math.min(at.clientX + 14, innerWidth - chipSize[0] - 4)), y = Math.max(0, Math.min(at.clientY + 14, innerHeight - chipSize[1] - 4));
+    chip.style.transform = 'translate3d(' + x + 'px,' + y + 'px,0)';
+    if (dragged === 'tab') aim(at);
+    else { var tab = tabUnder(at); mark(tab && tab.el); }
+    scrollTabs(at);
+  };
+  var swallow = function (e) { e.preventDefault(); e.stopPropagation(); };
+  document.addEventListener('dragstart', function (e) { if (e.target.closest && e.target.closest('[id^="sound-"],img,a')) e.preventDefault(); }, true);
+  document.addEventListener('pointerdown', function (e) {
+    stopDrag();
+    var el = e.button === 0 && e.target.closest && e.target.closest('[id^="sound-"]');
+    var inner = el && e.target.closest('button,input');
+    if (el && (!inner || inner.contains(el))) press = { el: el, id: Number(el.id.slice(6)), x: e.clientX, y: e.clientY };
+    var tab = e.button === 0 && !(e.target.closest && e.target.closest('.v-icon')) && tabAt(e);
+    if (tab) press = { el: tab.el, id: 'tab', tab: tab.id, x: e.clientX, y: e.clientY };
+  }, true);
+  /* Sem isto, arrastar por cima do filtro vira seleção de texto e ele rouba o foco dos atalhos */
+  document.addEventListener('mousedown', function (e) {
+    if (!press) return;
+    e.preventDefault();
+    if (writable(document.activeElement)) document.activeElement.blur();
+  }, true);
+  document.addEventListener('pointermove', function (e) {
+    if (!press) return;
+    if (!(e.buttons & 1)) return stopDrag();
+    if (dragged === null) {
+      if (Math.hypot(e.clientX - press.x, e.clientY - press.y) < 8) return;
+      var sound = press.id === 'tab' ? window.sxStore.getters.tabs[press.tab] : findSound(press.id);
+      if (!sound) return stopDrag();
+      dragged = press.id;
+      press.el.dispatchEvent(new Event('mouseleave'));
+      try { document.documentElement.setPointerCapture(e.pointerId); } catch (x) { /* segue sem captura */ }
+      document.documentElement.classList.add('sx-dragging');
+      if (press.id !== 'tab') { document.documentElement.classList.add('sx-moving'); say(t('dropHint'), true); }
+      chip = document.createElement('div');
+      chip.className = 'sx-grab';
+      chip.textContent = sound.name;
+      (document.querySelector('.v-application') || document.body).appendChild(chip);
+      chipSize = [chip.offsetWidth, chip.offsetHeight];
+    }
+    at = { clientX: e.clientX, clientY: e.clientY };
+    if (!frame) frame = requestAnimationFrame(follow);
+  }, true);
+  document.addEventListener('pointerup', function (e) {
+    if (dragged === null) { press = null; return; }
+    if (dragged === 'tab') aim(e);
+    var tab = tabUnder(e), sound = dragged, from = press && press.tab, to = slot;
+    stopDrag();
+    /* O soltar também conta como clique, e tocaria o som */
+    document.addEventListener('click', swallow, true);
+    setTimeout(function () { document.removeEventListener('click', swallow, true); }, 50);
+    if (sound === 'tab') { if (to) moveTab(from, to.index); return; }
+    var target = tab && window.sxStore.getters.tabs[tab.id];
+    if (target && !target.sounds.some(function (s) { return s.id === sound; })) window.sxMove(sound, tab.id);
+  }, true);
+  document.addEventListener('pointercancel', stopDrag, true);
+  window.addEventListener('blur', stopDrag);
+  window.addEventListener('keydown', function (e) { if (e.key === 'Escape' && dragged !== null) { swallow(e); stopDrag(); } }, true);
+
+  var fileOver = function (e) {
+    if (!hasFiles(e)) return;
+    document.documentElement.classList.add('sx-files');
+    var tab = tabAt(e), tabs = window.sxStore.getters.tabs;
+    mark(tab && tab.el);
+    var target = tabs[tab ? tab.id : window.sxStore.getters.activeTabIndex];
+    say(target ? t('copyTo') + ' ' + target.name : t('newTab'));
+    e.preventDefault();
+    e.dataTransfer.dropEffect = 'copy';
+  };
+  /* Ao trocar de elemento o WebKit só manda dragenter, e o dragover fica para o próximo movimento */
+  document.addEventListener('dragenter', fileOver, true);
+  document.addEventListener('dragover', fileOver, true);
+  document.addEventListener('dragleave', function (e) { if (!e.relatedTarget && dragged === null) { document.documentElement.classList.remove('sx-files'); mark(null); say(''); } }, true);
+  document.addEventListener('drop', function (e) {
+    if (!hasFiles(e)) return;
+    var tab = tabAt(e);
+    e.preventDefault();
+    e.stopPropagation();
+    document.documentElement.classList.remove('sx-files');
+    mark(null);
+    var id = tab ? tab.id : window.sxStore.getters.activeTabIndex, target = window.sxStore.getters.tabs[id], before = window.sxStore.getters.tabs.length;
+    window.importDropped(id).then(function (ok) {
+      return reload().then(function () { var added = window.sxStore.getters.tabs[before]; say(!ok ? t('copyFail') : added ? t('added') + ' ' + added.name : target ? t('copied') + ' ' + target.name : ''); });
+    });
+  }, true);
+
+  /* Se o som acaba com o botão apertado na barra, ela some sem avisar que o arrasto terminou */
+  var letGo = function () {
+    setTimeout(function () { if (window.sxStore && window.sxStore.getters.isDraggingSeekbar) window.sxStore.commit('setIsDraggingSeekbar', false); }, 100);
+  };
+  document.addEventListener('pointerup', letGo, true);
+  window.addEventListener('blur', letGo);
+  /* Com uma janela aberta, espaço, setas e letras não podem mexer no que está atrás */
+  window.sxModal = function () { return !!document.querySelector('.v-dialog--active,dialog[open]'); };
+  /* Arrastar o volume manda dezenas de valores por segundo, e cada um regrava a configuração */
+  var volume = null, volumeTimer = null;
+  window.sxVolume = function (settings) {
+    volume = settings;
+    if (!volumeTimer) volumeTimer = setTimeout(function () { volumeTimer = null; window.changeSettings(volume); }, 80);
+  };
+  /* O download grava na aba em que começou, mesmo que a pessoa troque de aba no meio */
+  window.sxRefresh = function (index) { return window.refreshTab(index).then(reload); };
+  window.sxReset = function () { if (F) reset(); };
+  window.sxMeta = function (s) {
+    var ms = F && F.length[s.path], sec = Math.max(1, Math.round(ms / 1000));
+    return { type: ext(s), length: ms ? Math.floor(sec / 60) + ':' + String(sec % 60).padStart(2, '0') : '' };
+  };
+
+  window.sxInit = function (Vue) {
+    var saved = '';
+    try { saved = localStorage.getItem('sx-group') || ''; } catch (e) { /* sem armazenamento */ }
+    Vue.observable(size);
+    Vue.observable(lines);
+    Vue.observable(between);
+    F = Vue.observable({ tab: null, q: '', type: '', fav: false, key: false, group: saved, length: {} });
+
+    /* Os atalhos globais não podem disparar enquanto se escreve */
+    var typingTimer;
+    var typing = function (on) {
+      clearInterval(typingTimer);
+      if (window.setTyping) window.setTyping(on);
+      /* Um campo que some da tela nem sempre avisa que perdeu o foco */
+      if (on) typingTimer = setInterval(function () { if (!document.hasFocus() || !writable(document.activeElement)) typing(false); }, 500);
+    };
+    /* Escrever num campo não pode acionar as teclas da janela (espaço, setas, launchpad) */
+    document.body.addEventListener('keydown', function (e) { if (writable(e.target) && !e.ctrlKey) e.stopPropagation(); });
+    document.addEventListener('focusin', function (e) { typing(writable(e.target)); });
+    document.addEventListener('focusout', function () { typing(false); });
+    window.addEventListener('blur', function () { typing(false); });
+    window.addEventListener('focus', function () { typing(writable(document.activeElement)); });
+
+    Vue.component('SxPause', { render: function (h) {
+      var playing = this.$store.getters.currentPlayingSounds, paused = playing.some(function (s) { return s.paused; });
+      var label = t(paused ? 'resume' : 'pause');
+      return h('button', { class: 'sx-pause', attrs: { type: 'button', title: label, 'aria-label': label, disabled: !playing.length }, on: { click: function () {
+        window.toggleSoundPlayback().then(window.sxPaused);
+      } } }, [h('i', { class: ['mdi', paused ? 'mdi-play' : 'mdi-pause'], attrs: { 'aria-hidden': 'true' } })]);
+    } });
+
+    Vue.component('SxLogo', { render: function (h) {
+      return h('span', { class: 'sx-logo', attrs: { role: 'img', 'aria-label': 'Quackdux' }, domProps: { innerHTML: LOGO } });
+    } });
+
+    Vue.component('SxAbout', { props: { open: { type: Function, required: true } }, render: function (h) {
+      var open = this.open;
+      var link = function (icon, text, click) {
+        return h('button', { class: 'sx-link', attrs: { type: 'button' }, on: { click: click } }, [h('i', { class: ['mdi', icon], attrs: { 'aria-hidden': 'true' } }), text]);
+      };
+      var to = function (url) { return function () { open(url); }; };
+      return h('div', { class: 'sx-about' }, [
+        h('div', { class: 'sx-me' }, [h('SxLogo'), h('div', [h('strong', 'Quackdux'), h('p', t('madeBy'))])]),
+        CONTACT ? link('mdi-discord', t('contact') + ' ' + CONTACT, function () {
+          if (/^https:/.test(CONTACT)) return open(CONTACT);
+          var field = document.createElement('textarea');
+          field.value = CONTACT;
+          document.querySelector('.sx-about').appendChild(field);
+          field.select();
+          document.execCommand('copy');
+          field.remove();
+          say(t('copied2') + ' ' + CONTACT);
+        }) : null,
+        h('p', { class: 'sx-origin' }, t('basedOn')),
+        link('mdi-discord', t('origDiscord'), to('https://discord.gg/4HwSGN4Ec2')),
+        link('mdi-github', t('origCode'), to('https://github.com/Soundux/Soundux')),
+        link('mdi-web', t('origSite'), to('https://soundux.rocks')),
+        link('mdi-coffee-outline', t('origSupport'), to('https://ko-fi.com/soundux')),
+        link('mdi-scale-balance', t('license'), to('https://www.gnu.org/licenses/gpl-3.0.html'))
+      ]);
+    } });
+
+    /* Escolha do app que recebe o som. Nada é escolhido sozinho: a lista só mostra o que está aberto */
+    Vue.component('SxOutput', {
+      data: function () { return { open: false }; },
+      computed: {
+        apps: function () { return this.$store.getters.outputs; },
+        picked: function () { return this.$store.getters.selectedOutputs; },
+        many: function () { return this.$store.getters.settings.allowMultipleOutputs; },
+        off: function () { return this.$store.getters.settings.useAsDefaultDevice; }
+      },
+      mounted: function () {
+        var self = this;
+        this.load();
+        this.slow = setInterval(function () { if (!self.open && !document.hidden) self.load(); }, 5000);
+        this.away = function (e) { if (self.open && !self.$el.contains(e.target)) self.toggle(false); };
+        this.keys = function (e) { if (self.open && e.key === 'Escape') { swallow(e); self.toggle(false); self.$refs.button.focus(); } };
+        document.addEventListener('pointerdown', this.away, true);
+        window.addEventListener('keydown', this.keys, true);
+      },
+      beforeDestroy: function () {
+        clearInterval(this.slow);
+        clearInterval(this.fast);
+        document.removeEventListener('pointerdown', this.away, true);
+        window.removeEventListener('keydown', this.keys, true);
+      },
+      methods: {
+        load: function () {
+          var store = this.$store;
+          return window.getOutputs().then(function (list) { if (list && JSON.stringify(list) !== JSON.stringify(store.getters.outputs)) store.commit('setOutputs', list); });
+        },
+        toggle: function (on) {
+          clearInterval(this.fast);
+          this.open = on;
+          if (on) { this.load(); this.fast = setInterval(this.load, 1500); }
+        },
+        has: function (app) { return this.picked.some(function (p) { return p.application === app.application; }); },
+        pick: function (app) {
+          var rest = this.picked.filter(function (p) { return !app || p.application !== app.application; });
+          var next = !app ? [] : !this.many ? [app] : this.has(app) ? rest : rest.concat([app]);
+          this.$store.dispatch('setSelectedOutputs', next);
+          if (!this.many) this.toggle(false);
+        }
+      },
+      render: function (h) {
+        var self = this, picked = this.picked, seen = {};
+        var live = function (app) { return self.apps.some(function (a) { return a.application === app.application && a.active; }); };
+        var apps = this.apps.filter(function (a) { return seen[a.application] ? false : (seen[a.application] = true); });
+        var face = function (app) {
+          return app && app.appIcon ? h('img', { attrs: { src: 'data:image/png;base64,' + app.appIcon, alt: '' } })
+            : h('span', { class: 'sx-face', attrs: { 'aria-hidden': 'true' } }, app ? app.application.charAt(0).toUpperCase() : [h('i', { class: 'mdi mdi-headphones' })]);
+        };
+        var row = function (app, on) {
+          var ready = app && live(app);
+          return h('button', { key: app ? app.application : '', class: ['sx-app', { 'sx-active': on }], attrs: { type: 'button', role: self.many && app ? 'menuitemcheckbox' : 'menuitemradio', 'aria-checked': String(on) }, on: { click: function () { self.pick(app); } } }, [
+            face(app),
+            h('span', { class: 'sx-names' }, [h('b', app ? app.application : t('nobody')), h('small', { class: { 'sx-live': ready } }, app ? t(ready ? 'open' : 'closed') : t('nobodyHint'))]),
+            h('i', { class: ['mdi', on ? (self.many && app ? 'mdi-checkbox-marked' : 'mdi-check') : (self.many && app ? 'mdi-checkbox-blank-outline' : '')], attrs: { 'aria-hidden': 'true' } })
+          ]);
+        };
+        var name = this.off ? t('asMic') : !picked.length ? t('nobody') : picked.length === 1 ? picked[0].application : picked.length + ' ' + t('apps');
+        return h('div', { class: ['sx-output', { 'sx-open': this.open }] }, [
+          h('button', { ref: 'button', class: 'sx-output-button', attrs: { type: 'button', disabled: this.off, 'aria-haspopup': 'menu', 'aria-expanded': String(this.open) }, on: { click: function () { self.toggle(!self.open); } } }, [
+            face(picked.length ? this.apps.filter(function (a) { return a.application === picked[0].application; })[0] || picked[0] : null),
+            h('span', { class: 'sx-names' }, [h('small', t('send')), h('b', name)]),
+            picked.length ? h('span', { class: ['sx-dot', { 'sx-live': picked.some(live) }], attrs: { title: t(picked.some(live) ? 'open' : 'closed') } }) : null,
+            h('i', { class: 'mdi mdi-chevron-down', attrs: { 'aria-hidden': 'true' } })
+          ]),
+          this.open ? h('div', { class: 'sx-panel', attrs: { role: 'menu', 'aria-label': t('send') } }, [
+            row(null, !picked.length)
+          ].concat(apps.map(function (a) { return row(a, self.has(a)); }), apps.some(live) ? [] : [h('p', t('noApps'))], [
+            h('label', { class: 'sx-many' }, [h('span', t('many')), h('input', { attrs: { type: 'checkbox' }, domProps: { checked: this.many }, on: { change: function (e) { self.$store.commit('setAllowMultipleOutputs', e.target.checked); self.$store.dispatch('saveSettings'); } } })])
+          ])) : null
+        ]);
+      }
+    });
+
+    /* Lista própria: a do sistema abria com outra fonte */
+    var GROUPS = [['', 'none'], ['type', 'type'], ['duration', 'duration'], ['letter', 'letter'], ['favorite', 'favorite']];
+    Vue.component('SxSplit', {
+      data: function () { return { open: false }; },
+      mounted: function () {
+        var self = this;
+        this.away = function (e) { if (self.open && !self.$el.contains(e.target)) self.open = false; };
+        this.keys = function (e) {
+          if (!self.open) return;
+          var items = [].slice.call(self.$el.querySelectorAll('[role=menuitemradio]')), at = items.indexOf(document.activeElement);
+          if (e.key === 'Escape') { swallow(e); self.toggle(false); }
+          else if (e.key === 'ArrowDown') { swallow(e); items[(at + 1) % items.length].focus(); }
+          else if (e.key === 'ArrowUp') { swallow(e); items[(at - 1 + items.length) % items.length].focus(); }
+          else if (e.key === 'Tab') self.open = false;
+        };
+        document.addEventListener('pointerdown', this.away, true);
+        window.addEventListener('keydown', this.keys, true);
+      },
+      beforeDestroy: function () {
+        document.removeEventListener('pointerdown', this.away, true);
+        window.removeEventListener('keydown', this.keys, true);
+      },
+      methods: {
+        toggle: function (on) {
+          var self = this;
+          this.open = on;
+          this.$nextTick(function () { var el = on ? self.$el.querySelector('.sx-active') : self.$refs.button; if (el) el.focus(); });
+        },
+        pick: function (group) {
+          F.group = group;
+          try { localStorage.setItem('sx-group', group); } catch (x) { /* sem armazenamento */ }
+          this.toggle(false);
+        }
+      },
+      render: function (h) {
+        var self = this, now = GROUPS.filter(function (g) { return g[0] === F.group; })[0] || GROUPS[0];
+        return h('div', { class: 'sx-split' }, [
+          h('span', { class: 'sx-split-label' }, t('split')),
+          h('button', { ref: 'button', class: 'sx-split-button', attrs: { type: 'button', 'aria-haspopup': 'menu', 'aria-expanded': String(this.open), 'aria-label': t('split') + ' ' + t(now[1]) }, on: { click: function () { self.toggle(!self.open); } } }, [
+            t(now[1]), h('i', { class: 'mdi mdi-chevron-down', attrs: { 'aria-hidden': 'true' } })
+          ]),
+          this.open ? h('div', { class: 'sx-panel', attrs: { role: 'menu', 'aria-label': t('split') } }, GROUPS.map(function (g) {
+            var on = g === now;
+            return h('button', { key: g[0], class: ['sx-app', { 'sx-active': on }], attrs: { type: 'button', role: 'menuitemradio', 'aria-checked': String(on) }, on: { click: function () { self.pick(g[0]); } } }, [h('span', t(g[1])), h('i', { class: ['mdi', on ? 'mdi-check' : ''], attrs: { 'aria-hidden': 'true' } })]);
+          })) : null
+        ]);
+      }
+    });
+
+    return {
+      name: 'SxBar',
+      props: { tab: { type: Object, required: true } },
+      computed: {
+        paths: function () { return this.tab.sounds.map(function (s) { return s.path; }); },
+        types: function () {
+          var c = {};
+          this.tab.sounds.forEach(function (s) { c[ext(s)] = (c[ext(s)] || 0) + 1; });
+          return Object.keys(c).sort(function (a, b) { return c[b] - c[a] || a.localeCompare(b); }).map(function (k) { return [k, c[k]]; });
+        }
+      },
+      watch: {
+        'tab.id': { immediate: true, handler: function (id) { F.tab = id; reset(); } },
+        types: function (now) { if (F.type && !now.some(function (x) { return x[0] === F.type; })) F.type = ''; },
+        paths: { immediate: true, handler: function (paths) {
+          var missing = paths.filter(function (p) { return !(p in F.length); });
+          if (missing.length && window.getDurations) window.getDurations(missing).then(function (r) { if (r) F.length = Object.assign({}, F.length, r); });
+        } }
+      },
+      mounted: function () { window.addEventListener('resize', this.fade); this.fade(); },
+      updated: function () { this.fade(); },
+      beforeDestroy: function () { window.removeEventListener('resize', this.fade); },
+      methods: {
+        /* Some aos poucos do lado em que ainda tem botão escondido */
+        fade: function () {
+          var box = this.$refs.chips;
+          if (!box) return;
+          box.classList.toggle('sx-more-left', box.scrollLeft > 1);
+          box.classList.toggle('sx-more-right', box.scrollLeft + box.clientWidth < box.scrollWidth - 1);
+        }
+      },
+      render: function (h) {
+        var sounds = this.tab.sounds;
+        if (!sounds.length) return h();
+        var chip = function (label, count, on, click) {
+          return h('button', { class: ['sx-chip', { 'sx-active': on }], attrs: { type: 'button', 'aria-pressed': String(on) }, on: { click: click } }, [label, h('span', { class: 'sx-count' }, String(count))]);
+        };
+        var favs = sounds.filter(function (s) { return s.isFavorite; }).length, keys = sounds.filter(hasKey).length;
+        var chips = [chip(t('all'), sounds.length, !F.type && !F.fav && !F.key && !F.q, reset)];
+        var kinds = [];
+        if (this.types.length > 1 || F.type) this.types.forEach(function (x) { kinds.push(chip(x[0], x[1], F.type === x[0], function () { F.type = F.type === x[0] ? '' : x[0]; })); });
+        if (this.tab.id !== -1 && (favs || F.fav)) chips.push(chip(t('fav'), favs, F.fav, function () { F.fav = !F.fav; }));
+        if (keys || F.key) chips.push(chip(t('key'), keys, F.key, function () { F.key = !F.key; }));
+        if (kinds.length) chips = chips.concat(h('span', { class: 'sx-rule', attrs: { 'aria-hidden': 'true' } }), kinds);
+        var empty = !window.sxView(this.tab).sounds.length;
+        return h('div', { class: ['sx-bar', { 'sx-by-type': F.group === 'type' }] }, [
+          h('label', { class: 'sx-filter' }, [
+            h('i', { class: 'mdi mdi-filter-variant', attrs: { 'aria-hidden': 'true' } }),
+            h('input', { attrs: { type: 'text', placeholder: t('filter'), 'aria-label': t('filter'), spellcheck: 'false' }, domProps: { value: F.q }, on: {
+              input: function (e) { F.q = e.target.value; },
+              keydown: function (e) { if (e.key === 'Escape') { F.q = ''; e.target.blur(); } if (!e.ctrlKey) e.stopPropagation(); }
+            } })
+          ]),
+          h('div', { ref: 'chips', class: 'sx-chips', on: { '&scroll': this.fade, wheel: function (e) { var box = e.currentTarget; if (box.scrollWidth > box.clientWidth && !e.deltaX) { e.preventDefault(); box.scrollLeft += e.deltaY; } } } }, chips),
+          h('SxSplit'),
+          empty ? h('div', { class: 'sx-empty' }, [h('p', t('empty')), h('button', { class: 'sx-chip sx-active', attrs: { type: 'button' }, on: { click: reset } }, t('clear'))]) : null
+        ]);
+      }
+    };
+  };
+})();
