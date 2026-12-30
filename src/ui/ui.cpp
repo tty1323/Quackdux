@@ -363,7 +363,69 @@ namespace Soundux::Objects
         saveConfig();
         return true;
     }
+    bool Window::renameSound(const std::uint32_t &id, const std::string &name)
+    {
+        auto tabs = Globals::gData.getTabs();
+        const auto isSound = [&](const Sound &sound) { return sound.id == id; };
+        const auto tab = std::find_if(tabs.begin(), tabs.end(), [&](const Tab &item) {
+            return std::any_of(item.sounds.begin(), item.sounds.end(), isSound);
+        });
+        if (tab == tabs.end() || name.empty() || name.front() == '.' || name.find('/') != std::string::npos ||
+            name.find('\0') != std::string::npos)
+        {
+            return false;
+        }
+
+        auto sound = std::find_if(tab->sounds.begin(), tab->sounds.end(), isSound);
+        const std::filesystem::path file = sound->path;
+        const auto destination = file.parent_path() / (name + file.extension().string());
+        if (destination == file)
+        {
+            return true;
+        }
+
+        std::error_code error;
+        if (!std::filesystem::equivalent(file.parent_path(), tab->path, error) ||
+            std::filesystem::exists(std::filesystem::symlink_status(destination, error)))
+        {
+            //* Links point to files that belong somewhere else, and nothing may be overwritten
+            return false;
+        }
+        std::filesystem::rename(file, destination, error);
+        if (error)
+        {
+            Fancy::fancy.logTime().failure() << "Failed to rename " << file.string() << ": " << error.message() << std::endl;
+            return false;
+        }
+
+        //* getTabContent recognizes sounds by their path, this keeps the hotkey, volume and favorite
+        sound->path = destination.u8string();
+        tab->sounds = getTabContent(*tab);
+        Globals::gData.setTab(tab->id, *tab);
+        saveConfig();
+        return true;
+    }
 #if defined(__linux__)
+    std::optional<PlayingSound> Window::previewSound(const std::uint32_t &id)
+    {
+        //* Never reaches our sink, so no app can hear it. The microphone and the push to talk key are left alone
+        auto sound = Globals::gData.copySound(id);
+        if (!sound)
+        {
+            onError(Enums::ErrorCode::SoundNotFound);
+            return std::nullopt;
+        }
+        if (!Globals::gSettings.allowOverlapping)
+        {
+            stopSounds(true);
+        }
+        auto playingSound = Globals::gAudio.play(*sound);
+        if (!playingSound)
+        {
+            onError(Enums::ErrorCode::FailedToPlay);
+        }
+        return playingSound;
+    }
     std::optional<PlayingSound> Window::playSound(const std::uint32_t &id)
     {
         auto sound = Globals::gData.copySound(id);
@@ -939,7 +1001,9 @@ namespace Soundux::Objects
                     RecordingApp app;
                     app.name = name;
                     app.application = name;
-                    uniqueStreams.emplace_back(std::make_shared<IconRecordingApp>(app));
+                    auto closed = std::make_shared<IconRecordingApp>(app);
+                    closed->active = false;
+                    uniqueStreams.emplace_back(closed);
                 }
             }
         }

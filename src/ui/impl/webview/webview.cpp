@@ -25,8 +25,8 @@ namespace Soundux::Objects
         Window::setup();
 
         webview =
-            std::make_shared<Webview::Window>("Soundux Fork", Soundux::Globals::gData.width, Soundux::Globals::gData.height);
-        webview->setTitle("Soundux Fork");
+            std::make_shared<Webview::Window>("Quackdux", Soundux::Globals::gData.width, Soundux::Globals::gData.height);
+        webview->setTitle("Quackdux");
         webview->enableDevTools(std::getenv("SOUNDUX_DEBUG") != nullptr);    // NOLINT
         webview->enableContextMenu(std::getenv("SOUNDUX_DEBUG") != nullptr); // NOLINT
 
@@ -35,7 +35,7 @@ namespace Soundux::Objects
         GetModuleFileNameA(nullptr, rawPath, MAX_PATH);
 
         auto path = std::filesystem::canonical(rawPath).parent_path() / "dist" / "index.html";
-        tray = std::make_shared<Tray::Tray>("soundux-tray", IDI_ICON1);
+        tray = std::make_shared<Tray::Tray>("quackdux-tray", IDI_ICON1);
 
         webview->disableAcceleratorKeys(true);
 #endif
@@ -43,25 +43,21 @@ namespace Soundux::Objects
         auto path = std::filesystem::canonical("/proc/self/exe").parent_path() / "dist" / "index.html";
         std::filesystem::path iconPath;
 
-        if (std::filesystem::exists("/app/share/icons/hicolor/256x256/apps/io.github.Soundux.png"))
-        {
-            iconPath = "/app/share/icons/hicolor/256x256/apps/io.github.Soundux.png";
-        }
-        else if (auto local = std::filesystem::canonical("/proc/self/exe").parent_path() / "soundux.png";
+        if (auto local = std::filesystem::canonical("/proc/self/exe").parent_path() / "quackdux.png";
                  std::filesystem::exists(local))
         {
             iconPath = local;
         }
-        else if (std::filesystem::exists("/usr/share/pixmaps/soundux.png"))
+        else if (std::filesystem::exists("/usr/share/pixmaps/quackdux.png"))
         {
-            iconPath = "/usr/share/pixmaps/soundux.png";
+            iconPath = "/usr/share/pixmaps/quackdux.png";
         }
         else
         {
             Fancy::fancy.logTime().warning() << "Failed to find iconPath for tray icon" << std::endl;
         }
 
-        tray = std::make_shared<Tray::Tray>("soundux-tray", iconPath.u8string());
+        tray = std::make_shared<Tray::Tray>("quackdux-tray", iconPath.u8string());
 #endif
 
         exposeFunctions();
@@ -206,6 +202,12 @@ namespace Soundux::Objects
         webview->expose(Webview::Function("getFavorites", [this] { return Globals::gData.getFavoriteIds(); }));
         webview->expose(Webview::Function(
             "moveSound", [this](std::uint32_t id, std::uint32_t tab) { return moveSound(id, tab); }));
+        webview->expose(Webview::Function("renameSound", [this](std::uint32_t id, const std::string &name) {
+            return renameSound(id, name);
+        }));
+#if defined(__linux__)
+        webview->expose(Webview::Function("previewSound", [this](std::uint32_t id) { return previewSound(id); }));
+#endif
         webview->expose(Webview::Function("importDropped", [this](std::uint32_t tab) {
 #if defined(__linux__)
             return importFiles(tab, webview->takeDroppedFiles());

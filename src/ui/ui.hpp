@@ -19,6 +19,7 @@ namespace Soundux
         struct IconRecordingApp : public RecordingApp
         {
             std::string appIcon;
+            bool active = true; //* False when it is only remembered and its microphone is closed
             IconRecordingApp(const RecordingApp &);
             ~IconRecordingApp() override = default;
         };
@@ -77,6 +78,10 @@ namespace Soundux
             std::vector<Tab> addFolder(const std::filesystem::path &);
             bool importFiles(const std::uint32_t &, const std::vector<std::string> &);
             bool moveSound(const std::uint32_t &, const std::uint32_t &);
+            bool renameSound(const std::uint32_t &, const std::string &);
+#if defined(__linux__)
+            std::optional<PlayingSound> previewSound(const std::uint32_t &);
+#endif
             virtual std::vector<Tab> removeTab(const std::uint32_t &);
             virtual std::optional<Tab> refreshTab(const std::uint32_t &);
             virtual std::vector<Tab> changeTabOrder(const std::vector<int> &);

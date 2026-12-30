@@ -273,6 +273,7 @@ namespace nlohmann
                 {"name", obj->name},
                 {"appIcon", obj->appIcon},
                 {"application", obj->application},
+                {"active", obj->active},
             };
         }
         static void from_json(const json &j, std::shared_ptr<Soundux::Objects::IconRecordingApp> &obj)

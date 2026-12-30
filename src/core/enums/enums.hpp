@@ -43,7 +43,15 @@ namespace Soundux
         {
             System,
             Dark,
-            Light
+            Light,
+            GruvboxDark,
+            GruvboxLight,
+            CatppuccinMocha,
+            CatppuccinLatte,
+            Nord,
+            Dracula,
+            TokyoNight,
+            RosePine,
         };
 
         enum class ViewMode : std::uint8_t

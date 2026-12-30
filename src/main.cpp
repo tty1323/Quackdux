@@ -5,6 +5,7 @@
 #include <ui/impl/webview/webview.hpp>
 
 #if defined(__linux__)
+#include <glib.h>
 #include <helper/audio/linux/backend.hpp>
 #endif
 
@@ -63,7 +64,7 @@ int main(int argc, char **arguments)
     if (std::find(args.begin(), args.end(), "--help") != args.end() ||
         std::find(args.begin(), args.end(), "-h") != args.end())
     {
-        Fancy::fancy.message() << "Soundux usage" << std::endl;
+        Fancy::fancy.message() << "Quackdux usage (fork of Soundux)" << std::endl;
         Fancy::fancy.message() << "  -h --help        description of launch arguments" << std::endl;
         Fancy::fancy.message() << "  --hidden         start application hidden to taskbar" << std::endl;
         Fancy::fancy.message() << "  --reset-mutex    fix 'Another instance is already running! error'" << std::endl;
@@ -87,6 +88,11 @@ int main(int argc, char **arguments)
         Fancy::fancy.logTime().warning() << "Failed to check for other instances: " << other_instance.error()
                                          << std::endl;
     }
+
+#if defined(__linux__)
+    //* The window id, has to match quackdux.desktop so that the desktop finds the icon
+    g_set_prgname("quackdux");
+#endif
 
     gConfig.load();
     gData.set(gConfig.data);

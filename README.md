@@ -1,4 +1,21 @@
 <div align="center">
+  <img src="assets/quackdux.png" width="110" alt="Quackdux">
+  <h1>Quackdux</h1>
+</div>
+
+Quackdux é uma versão modificada do [Soundux](https://github.com/Soundux/Soundux), feita por Trento a partir de dezembro de 2026. O Soundux foi criado por Curve, D3SOX e [colaboradores](https://github.com/Soundux/Soundux/graphs/contributors), que não têm ligação com esta versão nem dão suporte a ela.
+
+Quackdux is a modified version of Soundux, changed by Trento since December 2026. It is not affiliated with or supported by the original authors.
+
+Mudanças em relação ao Soundux: visual novo, traduções revisadas, temas Gruvbox, Catppuccin, Nord, Dracula, Tokyo Night e Rosé Pine, contagem e filtros, arrastar sons e abas, pausar, ouvir só para você, renomear, atalhos no Wayland, reconexão automática ao app escolhido, download com yt-dlp e correções de erros.
+
+A licença é a [GPLv3](LICENSE), a mesma do Soundux, sem garantia. Quem distribuir o programa precisa entregar também o código-fonte. Os temas usam as cores de [Gruvbox](https://github.com/morhetz/gruvbox) (de Pavel Pertsev), [Catppuccin](https://github.com/catppuccin/catppuccin), [Nord](https://github.com/nordtheme/nord), [Dracula](https://github.com/dracula/dracula-theme), [Tokyo Night](https://github.com/folke/tokyonight.nvim) e [Rosé Pine](https://github.com/rose-pine/rose-pine-theme).
+
+<hr/>
+
+## README original do Soundux
+
+<div align="center">
 
 ⚠️⚠️⚠️⚠️⚠️⚠️⚠️⚠️⚠️⚠️⚠️⚠️⚠️⚠️⚠️⚠️⚠️⚠️⚠️⚠️⚠️⚠️⚠️⚠️⚠️⚠️⚠️⚠️⚠️⚠️⚠️
 
