@@ -458,8 +458,13 @@ namespace Soundux::Objects
 
         auto settings = tray->addEntry(Tray::Submenu(translations.settings));
         settings->addEntries(Tray::SyncedToggle(translations.muteDuringPlayback, Globals::gSettings.muteDuringPlayback,
-                                                [this]([[maybe_unused]] bool state) {
-                                                    changeSettings(Globals::gSettings);
+                                                [this](bool state) {
+                                                    //* The toggle already changed the setting, `changeSettings` needs to see
+                                                    //* the difference to (un)mute the microphone
+                                                    auto settings = Globals::gSettings;
+                                                    settings.muteDuringPlayback = state;
+                                                    Globals::gSettings.muteDuringPlayback = !state;
+                                                    changeSettings(settings);
                                                     onSettingsChanged();
                                                 }),
                              Tray::SyncedToggle(translations.tabHotkeys, Globals::gSettings.tabHotkeysOnly,
@@ -475,6 +480,8 @@ namespace Soundux::Objects
         {
             tray->exit();
         }
+        //* Gives the microphone and the push to talk key back when a sound is still playing
+        stopSounds(true);
         Fancy::fancy.logTime().message() << "UI exited" << std::endl;
     }
     void WebView::onHotKeyReceived(const std::vector<int> &keys)

@@ -1,5 +1,8 @@
 #pragma once
+#include <condition_variable>
 #include <json.hpp>
+#include <memory>
+#include <mutex>
 #include <optional>
 #include <process.hpp>
 #include <regex>
@@ -14,10 +17,15 @@ namespace Soundux
             std::string binary;
             bool isAvailable = false;
             static const std::regex urlRegex;
-            std::optional<TinyProcessLib::Process> currentDownload;
+            std::mutex downloadMutex;
+            std::condition_variable finished;
+            std::shared_ptr<TinyProcessLib::Process> currentDownload;
+            std::size_t running = 0;
+            bool closing = false;
 
           public:
             void setup();
+            void destroy();
             void killDownload();
             bool available() const;
             bool download(const std::string &);

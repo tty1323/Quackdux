@@ -18,6 +18,8 @@
 #include <Windows.h>
 #include <shellapi.h>
 #include <stringapiset.h>
+#elif defined(__linux__)
+#include <gio/gio.h>
 #endif
 
 namespace Soundux
@@ -93,56 +95,17 @@ namespace Soundux
             return true;
         }
 #if defined(__linux__)
-        std::string home = std::getenv("HOME"); // NOLINT
-        if (std::filesystem::exists(home + "/.local/share/Trash/") &&
-            std::filesystem::exists(home + "/.local/share/Trash/files") &&
-            std::filesystem::exists(home + "/.local/share/Trash/info"))
+        //* Also works for other drives, and for a link it moves the link instead of the file
+        auto *file = g_file_new_for_path(path.c_str());
+        GError *error = nullptr;
+        const bool success = g_file_trash(file, nullptr, &error);
+        if (!success)
         {
-            auto trashFolder = std::filesystem::canonical(home + "/.local/share/Trash");
-
-            std::error_code pathError;
-            auto filePath = std::filesystem::canonical(path, pathError);
-            if (pathError)
-            {
-                Fancy::fancy.logTime().failure() << "File " << path << " does not exist" << std::endl;
-                return false;
-            }
-            auto trashFileName = filePath.filename().u8string() +
-                                 std::to_string(std::chrono::system_clock::now().time_since_epoch().count());
-
-            std::error_code ec;
-            std::filesystem::rename(filePath, trashFolder / "files" / trashFileName, ec);
-
-            if (ec)
-            {
-                Fancy::fancy.logTime().failure() << "Failed to move file to trash" << std::endl;
-                return false;
-            }
-            try
-            {
-                auto time_t = std::chrono::system_clock::to_time_t(std::chrono::system_clock::now());
-                auto tm = *std::gmtime(&time_t); // NOLINT
-
-                std::stringstream ss;
-                ss << std::put_time(&tm, "%Y-%m-%dT%H:%M:%S");
-
-                std::ofstream stream(trashFolder / "info" / (trashFileName + ".trashinfo"));
-                stream << "[Trash Info]" << std::endl
-                       << "Path=" << filePath.u8string() << std::endl
-                       << "DeletionDate=" << ss.str() << std::endl;
-                stream.close();
-            }
-            catch (const std::exception &e)
-            {
-                Fancy::fancy.logTime().failure() << "Failed to create .trashinfo file: " << e.what() << std::endl;
-                return false;
-            }
-
-            return true;
+            Fancy::fancy.logTime().failure() << "Failed to move file to trash: " << error->message << std::endl;
+            g_error_free(error);
         }
-
-        Fancy::fancy.logTime().warning() << "Trash folder not found!" << std::endl;
-        return false;
+        g_object_unref(file);
+        return success;
 #else
         auto filePath = std::filesystem::canonical(widen(path));
 

@@ -93,10 +93,7 @@ namespace Soundux::Objects
             return false;
         }
 
-        if (currentDownload)
-        {
-            killDownload();
-        }
+        killDownload();
 
         if (!std::regex_match(url, urlRegex))
         {
@@ -109,13 +106,12 @@ namespace Soundux::Objects
 
         if (currentTab)
         {
-            if (currentDownload)
+            std::unique_lock lock(downloadMutex);
+            if (closing)
             {
-                currentDownload->kill();
-                currentDownload.reset();
+                return false;
             }
-
-            currentDownload.emplace(
+            const auto download = std::make_shared<TinyProcessLib::Process>(
                 std::vector<std::string>{"/usr/bin/env", binary, "--no-playlist", "--newline", "--extract-audio",
                                          "--audio-format", "mp3", "--audio-quality", "0", "--no-mtime", "-P",
                                          currentTab->path, "-o", "%(title).150B.%(ext)s", "--", url},
@@ -134,9 +130,21 @@ namespace Soundux::Objects
                                     });
 
             Fancy::fancy.logTime().success() << "Started download of " >> url << std::endl;
-            auto rtn = currentDownload->get_exit_status() == 0;
-            currentDownload.reset();
-            return rtn;
+            currentDownload = download;
+            running++;
+            lock.unlock();
+
+            //* Only this thread waits for the process, `killDownload` just asks it to stop
+            const auto success = download->get_exit_status() == 0;
+
+            lock.lock();
+            if (currentDownload == download)
+            {
+                currentDownload.reset();
+            }
+            running--;
+            finished.notify_all();
+            return success;
         }
 
         Globals::gGui->onError(Enums::ErrorCode::TabDoesNotExist);
@@ -144,16 +152,22 @@ namespace Soundux::Objects
     }
     void YoutubeDl::killDownload()
     {
+        std::lock_guard lock(downloadMutex);
         if (currentDownload)
         {
-            int status = -1;
-            while (!currentDownload->try_get_exit_status(status))
-            {
-                currentDownload->kill();
-            }
-            currentDownload.reset();
-            Fancy::fancy.logTime().success() << "Killing download, process exited with " >> status << std::endl;
+            currentDownload->kill(true); //* SIGINT can be ignored, depending on how we were started
+            Fancy::fancy.logTime().message() << "Stopping download" << std::endl;
         }
+    }
+    void YoutubeDl::destroy()
+    {
+        std::unique_lock lock(downloadMutex);
+        closing = true;
+        if (currentDownload)
+        {
+            currentDownload->kill(true);
+        }
+        finished.wait_for(lock, std::chrono::seconds(5), [this] { return running == 0; });
     }
     bool YoutubeDl::available() const
     {

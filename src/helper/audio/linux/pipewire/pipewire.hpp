@@ -70,15 +70,22 @@ namespace Soundux
             friend class AudioBackend;
 
           private:
-            pw_core *core;
+            pw_core *core = nullptr;
             pw_main_loop *loop;
             pw_context *context;
-            pw_registry *registry;
+            pw_registry *registry = nullptr;
             std::uint32_t version = 0;
             std::string defaultMicrophone;
+            std::string mutedMicrophone;
+            bool disconnected = false;
 
             spa_hook registryListener;
             pw_registry_events registryEvents;
+
+            pw_metadata *metadata = nullptr;
+            std::uint32_t metadataId = 0;
+            spa_hook metadataListener;
+            pw_metadata_events metadataEvents;
 
           private:
             sxl::var_guard<std::map<std::uint32_t, Node>> nodes;
@@ -110,6 +117,8 @@ namespace Soundux
             bool linkInput(const std::string &app);
 
             void sync();
+            bool connect();
+            void disconnect();
             bool createNullSink();
             bool deleteLink(std::uint32_t);
             std::optional<int> linkPorts(std::uint32_t, std::uint32_t);

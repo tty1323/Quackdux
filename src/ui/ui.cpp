@@ -117,6 +117,11 @@ namespace Soundux::Objects
 
                 rtn.emplace_back(sound);
             }
+            if (folderError)
+            {
+                Fancy::fancy.logTime().warning() << "Folder " << tab.path << " can't be read" << std::endl;
+                return tab.sounds;
+            }
 
             switch (tab.sortMode)
             {
@@ -143,8 +148,9 @@ namespace Soundux::Objects
             return rtn;
         }
 
+        //* The drive may just not be mounted yet, an empty list would delete the hotkeys, volumes and favorites
         Fancy::fancy.logTime().warning() << "Folder " << tab.path << " can't be read" << std::endl;
-        return {};
+        return tab.sounds;
     }
     std::vector<Tab> Window::addTab()
     {
@@ -238,6 +244,27 @@ namespace Soundux::Objects
         }
         return rtn;
     }
+    //* The file itself, or the link to it when the file belongs somewhere else
+    static std::optional<std::filesystem::path> findInFolder(const std::filesystem::path &folder,
+                                                             const std::filesystem::path &file)
+    {
+        std::error_code error;
+        if (std::filesystem::equivalent(file.parent_path(), folder, error))
+        {
+            return file;
+        }
+        std::error_code listError;
+        for (std::filesystem::directory_iterator it(folder, listError), end; !listError && it != end;
+             it.increment(listError))
+        {
+            std::error_code linkError;
+            if (it->is_symlink(linkError) && std::filesystem::equivalent(it->path(), file, linkError))
+            {
+                return it->path();
+            }
+        }
+        return std::nullopt;
+    }
     bool Window::importFiles(const std::uint32_t &tabId, const std::vector<std::string> &files)
     {
         bool success = !files.empty();
@@ -304,7 +331,8 @@ namespace Soundux::Objects
         const std::filesystem::path file = sound.path;
         std::error_code error;
 
-        if (std::filesystem::equivalent(file.parent_path(), source->path, error))
+        const auto entry = findInFolder(source->path, file);
+        if (entry && *entry == file)
         {
             const auto destination = getFreePath(target->path, file);
             std::filesystem::rename(file, destination, error);
@@ -330,21 +358,13 @@ namespace Soundux::Objects
         {
             //* Only a link to the file is inside of the tab, move the link and leave the file alone
             error = std::make_error_code(std::errc::no_such_file_or_directory);
-            std::error_code listError;
-            for (std::filesystem::directory_iterator it(source->path, listError), end; !listError && it != end;
-                 it.increment(listError))
+            if (entry)
             {
-                std::error_code linkError;
-                if (it->is_symlink(linkError) && std::filesystem::equivalent(it->path(), file, linkError))
+                error.clear();
+                std::filesystem::create_symlink(file, getFreePath(target->path, *entry), error);
+                if (!error)
                 {
-                    const auto link = it->path();
-                    error.clear();
-                    std::filesystem::create_symlink(file, getFreePath(target->path, link), error);
-                    if (!error)
-                    {
-                        std::filesystem::remove(link, error);
-                    }
-                    break;
+                    std::filesystem::remove(*entry, error);
                 }
             }
         }
@@ -435,24 +455,23 @@ namespace Soundux::Objects
             {
                 stopSounds(true);
             }
-            if (Globals::gSettings.muteDuringPlayback)
-            {
-                if (Globals::gAudioBackend)
+            //* Only once the sound really plays, converting a video first can take a while
+            const auto holdMicrophone = [this] {
+                if (Globals::gSettings.muteDuringPlayback && Globals::gAudioBackend &&
+                    !Globals::gAudioBackend->muteInput(true))
                 {
-                    if (!Globals::gAudioBackend->muteInput(true))
-                    {
-                        onError(Enums::ErrorCode::FailedToMute);
-                    }
+                    onError(Enums::ErrorCode::FailedToMute);
                 }
-            }
-            if (!Globals::gSettings.pushToTalkKeys.empty())
-            {
-                Globals::gHotKeys.pressKeys(Globals::gSettings.pushToTalkKeys);
-            }
+                if (!Globals::gSettings.pushToTalkKeys.empty())
+                {
+                    Globals::gHotKeys.pressKeys(Globals::gSettings.pushToTalkKeys);
+                }
+            };
 
             auto playingSound = Globals::gAudio.play(*sound);
             if (playingSound && !Globals::gAudio.nullSink)
             {
+                holdMicrophone();
                 //* Without our sink a second playback would only double the local one
                 return *playingSound;
             }
@@ -462,6 +481,7 @@ namespace Soundux::Objects
             if (playingSound && remotePlayingSound)
             {
                 groupedSounds->insert({playingSound->id, remotePlayingSound->id});
+                holdMicrophone();
                 if (Globals::gSettings.outputs.empty() && playingSound)
                 {
                     return *playingSound;
@@ -497,11 +517,9 @@ namespace Soundux::Objects
                 }
             }
 
-            //* Don't leave half of the sound playing or the push to talk key pressed
+            //* Don't leave half of the sound playing, other sounds go on with the microphone as it is
             if (playingSound)
                 stopSound(playingSound->id);
-            else
-                onAllSoundsFinished();
         }
         else
         {
@@ -715,6 +733,7 @@ namespace Soundux::Objects
         {
             sound->get().localVolume = localVolume;
             Globals::gAudio.updateVolumes(sound->get());
+            saveConfig();
 
             return *sound;
         }
@@ -731,6 +750,7 @@ namespace Soundux::Objects
         {
             sound->get().remoteVolume = remoteVolume;
             Globals::gAudio.updateVolumes(sound->get());
+            saveConfig();
 
             return *sound;
         }
@@ -897,6 +917,7 @@ namespace Soundux::Objects
             auto newTab = Globals::gData.setTab(id, *tab);
             if (newTab)
             {
+                saveConfig();
                 return newTab;
             }
         }
@@ -1182,14 +1203,21 @@ namespace Soundux::Objects
     }
     bool Window::deleteSound(const std::uint32_t &id)
     {
-        auto sound = Globals::gData.getSound(id);
-        if (sound)
+        const auto tabs = Globals::gData.getTabs();
+        const auto tab = std::find_if(tabs.begin(), tabs.end(), [&](const Tab &item) {
+            return std::any_of(item.sounds.begin(), item.sounds.end(), [&](const Sound &sound) { return sound.id == id; });
+        });
+        const auto sound = Globals::gData.copySound(id);
+        if (sound && tab != tabs.end())
         {
-            if (!Helpers::deleteFile(sound->get().path, Globals::gSettings.deleteToTrash))
+            const auto file = findInFolder(tab->path, sound->path);
+            if (!file || !Helpers::deleteFile(file->u8string(), Globals::gSettings.deleteToTrash))
             {
                 onError(Enums::ErrorCode::FailedToDelete);
                 return false;
             }
+            refreshTab(tab->id);
+            saveConfig();
             return true;
         }
 

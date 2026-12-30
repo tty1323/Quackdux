@@ -134,6 +134,7 @@ int main(int argc, char **arguments)
 #endif
 
     gGui->mainLoop();
+    gYtdl.destroy();
 
     gAudio.destroy();
 #if defined(__linux__)

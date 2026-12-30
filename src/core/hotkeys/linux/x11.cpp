@@ -23,7 +23,7 @@ using namespace std::chrono_literals;
 
 namespace Soundux::Objects
 {
-    Display *display;
+    Display *display = nullptr;
 
     namespace
     {
@@ -143,8 +143,8 @@ namespace Soundux::Objects
             Fancy::fancy.logTime().warning() << "DISPLAY is not set, defaulting to :0" << std::endl;
             if (!(x11Display = XOpenDisplay(":0")))
             {
+                //* The keyboards can still be read directly, only key names and push to talk need X11
                 Fancy::fancy.logTime().failure() << "Could not open X11 Display" << std::endl;
-                return;
             }
         }
         else
@@ -172,6 +172,10 @@ namespace Soundux::Objects
             return;
         }
         Fancy::fancy.logTime().warning() << "No access to /dev/input, falling back to X11 hotkeys" << std::endl;
+        if (!display)
+        {
+            return;
+        }
 
         int major_op = 0, event_rtn = 0, ext_rtn = 0;
         if (!XQueryExtension(display, "XInputExtension", &major_op, &event_rtn, &ext_rtn))
@@ -237,7 +241,7 @@ namespace Soundux::Objects
         // mouse buttons so they'll just be named KEY_1 (1 is the Keycode). Maybe someone will be able to help me but I
         // just can't figure it out
 
-        KeySym s = XkbKeycodeToKeysym(display, key, 0, 0);
+        KeySym s = display ? XkbKeycodeToKeysym(display, key, 0, 0) : NoSymbol;
 
         if (s == NoSymbol)
         {
@@ -261,20 +265,36 @@ namespace Soundux::Objects
 
     void Hotkeys::pressKeys(const std::vector<int> &keys)
     {
-        keysToPress = keys;
+        {
+            std::lock_guard lock(keysMutex);
+            keysToPress = keys;
+        }
+        if (!display)
+        {
+            return;
+        }
         for (const auto &key : keys)
         {
             XTestFakeKeyEvent(display, key, True, 0);
         }
+        XFlush(display); //* Nothing else sends the queued keys when the keyboards are read directly
     }
 
     void Hotkeys::releaseKeys(const std::vector<int> &keys)
     {
-        keysToPress.clear();
+        {
+            std::lock_guard lock(keysMutex);
+            keysToPress.clear();
+        }
+        if (!display)
+        {
+            return;
+        }
         for (const auto &key : keys)
         {
             XTestFakeKeyEvent(display, key, False, 0);
         }
+        XFlush(display);
     }
 } // namespace Soundux::Objects
 

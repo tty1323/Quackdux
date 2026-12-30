@@ -26,6 +26,28 @@ index 953f4de..5f17ba6 100644
  
      target_link_libraries(webview INTERFACE ${GTK3_LIBRARIES} ${WEBKIT2_LIBRARIES} pthread)
      target_include_directories(webview SYSTEM PUBLIC ${GTK3_INCLUDE_DIRS} ${WEBKIT2_INCLUDE_DIRS} ${PROJECT_SOURCE_DIR})
+diff --git a/webview/include/core/basewindow.hpp b/webview/include/core/basewindow.hpp
+index 880219d..eeb4111 100644
+--- a/webview/include/core/basewindow.hpp
++++ b/webview/include/core/basewindow.hpp
+@@ -36,8 +36,7 @@ namespace Webview
+         std::function<void(std::size_t, std::size_t)> resizeCallback;
+ 
+         static const std::string setupRpc;
+-        static const std::string resolveCall;
+-        static const std::string resolveNativeCall;
++        static std::string getResolveCall(std::uint32_t, const nlohmann::json &);
+         static const std::string resolveNativeFunction;
+         static const std::string callbackFunctionDefinition;
+ 
+@@ -56,7 +55,6 @@ namespace Webview
+         Resource getResource(const std::string &);
+ #endif
+ 
+-        virtual std::string formatCode(const std::string &);
+         virtual void handleRawCallRequest(const std::string &);
+         JavaScriptFunction &callFunctionInternal(JavaScriptFunction &&);
+ 
 diff --git a/webview/include/core/linux/window.hpp b/webview/include/core/linux/window.hpp
 index 90589d8..31013bb 100644
 --- a/webview/include/core/linux/window.hpp
@@ -51,8 +73,76 @@ index 90589d8..31013bb 100644
        public:
          Window(std::size_t width, std::size_t height);
          Window(const std::string &identifier, std::size_t width,
+diff --git a/webview/src/core/basewindow.cpp b/webview/src/core/basewindow.cpp
+index 0c87f7b..6361cdc 100644
+--- a/webview/src/core/basewindow.cpp
++++ b/webview/src/core/basewindow.cpp
+@@ -23,16 +23,13 @@ async function {0}(...param)
+ }
+ )js";
+ const std::string Webview::BaseWindow::setupRpc = "window._rpc = {}; window._rpc_seq = 0;";
+-const std::string Webview::BaseWindow::resolveCall = R"js(
+-    window._rpc[{0}].resolve(`{1}`);
+-    delete window._rpc[{0}];
+-)js";
+-const std::string Webview::BaseWindow::resolveNativeCall = R"js(
+-window.external.invoke(JSON.stringify({
+-    "seq": {0},
+-    "result": {1} ? {1} : null
+-}));
+-)js";
++std::string Webview::BaseWindow::getResolveCall(std::uint32_t seq, const nlohmann::json &result)
++{
++    //* The result is a json document inside of a javascript string, names can contain `, ${, $& or backslashes
++    const auto id = std::to_string(seq);
++    return "window._rpc[" + id + "].resolve(" + nlohmann::json(result.dump()).dump() + "); delete window._rpc[" + id +
++           "];";
++}
+ 
+ Webview::BaseWindow::BaseWindow(std::string identifier, std::size_t width, std::size_t height)
+     : width(width), height(height), identifier(std::move(identifier))
+@@ -99,10 +96,7 @@ void Webview::BaseWindow::handleRawCallRequest(const std::string &rawRequest)
+             {
+                 const auto &result = function->getFunc()(request.params);
+ 
+-                auto responseCode =
+-                    std::regex_replace(resolveCall, std::regex(R"(\{0\})"), std::to_string(request.seq));
+-                responseCode = std::regex_replace(responseCode, std::regex(R"(\{1\})"), result.dump());
+-                runCode(responseCode);
++                runCode(getResolveCall(request.seq, result));
+             }
+         }
+     }
+@@ -188,15 +182,6 @@ void Webview::BaseWindow::expose(const Function &function)
+     injectCode(std::regex_replace(callbackFunctionDefinition, std::regex(R"(\{0\})"), function.getName()));
+ }
+ 
+-std::string Webview::BaseWindow::formatCode(const std::string &code)
+-{
+-    auto formattedCode = std::regex_replace(code, std::regex(R"rgx(\\")rgx"), R"(\\\")");
+-    formattedCode = std::regex_replace(formattedCode, std::regex(R"rgx(\\n)rgx"), R"(\\n)");
+-    formattedCode = std::regex_replace(formattedCode, std::regex(R"rgx(\\t)rgx"), R"(\\t)");
+-
+-    return formattedCode;
+-}
+-
+ #if defined(WEBVIEW_EMBEDDED)
+ Webview::Resource Webview::BaseWindow::getResource(const std::string &resource)
+ {
+@@ -233,9 +218,8 @@ Webview::JavaScriptFunction &Webview::BaseWindow::callFunctionInternal(Webview::
+         call += ")";
+     }
+ 
+-    auto code = std::regex_replace(resolveNativeCall, std::regex(R"(\{0\})"), std::to_string(sequence));
+-    code = std::regex_replace(code, std::regex(R"(\{1\})"), call);
+-    runCode(code);
++    runCode("window.external.invoke(JSON.stringify({\"seq\": " + std::to_string(sequence) +
++            ", \"result\": " + call + " || null}));");
+ 
+     std::lock_guard lock(nativeCallRequestsMutex);
+     return nativeCallRequests.emplace(sequence, function).first->second;
 diff --git a/webview/src/core/linux/window.cpp b/webview/src/core/linux/window.cpp
-index 51067f0..d460a5a 100644
+index 51067f0..0dfae67 100644
 --- a/webview/src/core/linux/window.cpp
 +++ b/webview/src/core/linux/window.cpp
 @@ -1,6 +1,7 @@
@@ -105,3 +195,64 @@ index 51067f0..d460a5a 100644
  void Webview::Window::show()
  {
      BaseWindow::show();
+@@ -121,7 +150,7 @@ void Webview::Window::runOnIdle(std::function<void()> func)
+ void Webview::Window::runCode(const std::string &code)
+ {
+     runOnIdle([this, code] {
+-        webkit_web_view_run_javascript(reinterpret_cast<WebKitWebView *>(webview), formatCode(code).c_str(), nullptr,
++        webkit_web_view_run_javascript(reinterpret_cast<WebKitWebView *>(webview), code.c_str(), nullptr,
+                                        nullptr, nullptr);
+     });
+ }
+@@ -130,7 +159,7 @@ void Webview::Window::injectCode(const std::string &code)
+ {
+     auto *manager = webkit_web_view_get_user_content_manager(reinterpret_cast<WebKitWebView *>(webview));
+     webkit_user_content_manager_add_script(
+-        manager, webkit_user_script_new(formatCode(code).c_str(), WEBKIT_USER_CONTENT_INJECT_ALL_FRAMES,
++        manager, webkit_user_script_new(code.c_str(), WEBKIT_USER_CONTENT_INJECT_ALL_FRAMES,
+                                         WEBKIT_USER_SCRIPT_INJECT_AT_DOCUMENT_START, nullptr, nullptr));
+ }
+ 
+diff --git a/webview/src/core/windows/window.cpp b/webview/src/core/windows/window.cpp
+index 4718f05..32bd17f 100644
+--- a/webview/src/core/windows/window.cpp
++++ b/webview/src/core/windows/window.cpp
+@@ -359,7 +359,7 @@ void Webview::Window::runCode(const std::string &code)
+         runOnControllerCreated.emplace_back([=] { runCode(code); });
+         return;
+     }
+-    dispatchMessage([this, code] { webViewWindow->ExecuteScript(widen(formatCode(code)).c_str(), nullptr); });
++    dispatchMessage([this, code] { webViewWindow->ExecuteScript(widen(code).c_str(), nullptr); });
+ }
+ 
+ void Webview::Window::injectCode(const std::string &code)
+@@ -369,7 +369,7 @@ void Webview::Window::injectCode(const std::string &code)
+         runOnControllerCreated.emplace_back([=] { injectCode(code); });
+         return;
+     }
+-    webViewWindow->AddScriptToExecuteOnDocumentCreated(widen(formatCode(code)).c_str(), nullptr);
++    webViewWindow->AddScriptToExecuteOnDocumentCreated(widen(code).c_str(), nullptr);
+ }
+ 
+ void Webview::Window::onResize([[maybe_unused]] std::size_t _width, [[maybe_unused]] std::size_t _height)
+diff --git a/webview/src/javascript/promise.cpp b/webview/src/javascript/promise.cpp
+index 4893be4..3949ebc 100644
+--- a/webview/src/javascript/promise.cpp
++++ b/webview/src/javascript/promise.cpp
+@@ -1,6 +1,5 @@
+ #include <core/basewindow.hpp>
+ #include <javascript/promise.hpp>
+-#include <regex>
+ 
+ Webview::Promise::Promise(Webview::BaseWindow &parent, std::uint32_t id) : id(id), parent(parent) {}
+ 
+@@ -11,7 +10,5 @@ void Webview::Promise::discard() const
+ 
+ void Webview::Promise::resolve(const nlohmann::json &result) const
+ {
+-    auto code = std::regex_replace(BaseWindow::resolveCall, std::regex(R"(\{0\})"), std::to_string(id));
+-    code = std::regex_replace(code, std::regex(R"(\{1\})"), result.dump());
+-    parent.runCode(code);
++    parent.runCode(BaseWindow::getResolveCall(id, result));
+ }
+\ No newline at end of file

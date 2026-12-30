@@ -51,8 +51,13 @@ namespace Soundux
                                   pressedKeys.end());
             }
         }
+        //* The hotkey has to contain the new key, otherwise holding it and pressing anything else triggers it again
         bool isCloseMatch(const std::vector<int> &pressedKeys, const std::vector<int> &keys)
         {
+            if (pressedKeys.empty() || std::find(keys.begin(), keys.end(), pressedKeys.back()) == keys.end())
+            {
+                return false;
+            }
             if (pressedKeys.size() >= keys.size())
             {
                 bool allMatched = true;
@@ -107,11 +112,11 @@ namespace Soundux
         }
         void Hotkeys::onKeyDown(int key)
         {
+            std::unique_lock lock(keysMutex);
             if (std::find(keysToPress.begin(), keysToPress.end(), key) != keysToPress.end())
             {
                 return;
             }
-            std::unique_lock lock(keysMutex);
             if (std::find(this->pressedKeys.begin(), this->pressedKeys.end(), key) != this->pressedKeys.end())
             {
                 return;
