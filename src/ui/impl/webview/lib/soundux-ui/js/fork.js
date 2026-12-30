@@ -60,6 +60,15 @@
   }
 
   /* Devolve a aba só com o que deve aparecer. Os sons são os mesmos objetos, só a lista muda. */
+  /* Espera a aba aparecer antes de rolar: escondida, a posição do som é zero */
+  window.sxScrollTo = function (el) {
+    var box = el.closest('#list-view,#grid-view,#launchpad-view'), tries = 0;
+    var go = function () {
+      if (!el.offsetParent && tries++ < 40) return requestAnimationFrame(go);
+      if (box) box.scrollTop += el.getBoundingClientRect().top - box.getBoundingClientRect().top - (box.clientHeight - el.offsetHeight) / 2;
+    };
+    requestAnimationFrame(go);
+  };
   window.sxGrouped = function () { return !!(F && F.group); };
   window.sxView = function (tab) {
     if (!F || !tab || tab.id !== F.tab) return tab;
@@ -309,7 +318,7 @@
   var aimSound = function (e) {
     clearSpot();
     var store = window.sxStore, tab = store.getters.currentTab;
-    if (store.getters.showFavorites || !tab || window.sxGrouped()) return;
+    if (!tab || !window.sxCanOrder()) return;
     var has = function (id) { return tab.sounds.some(function (s) { return s.id === id; }); };
     var under = document.elementFromPoint(e.clientX, e.clientY), el = under && under.closest('[id^="sound-"]');
     var id = el && Number(el.id.slice(6));
@@ -375,7 +384,7 @@
       press.el.dispatchEvent(new Event('mouseleave'));
       try { document.documentElement.setPointerCapture(e.pointerId); } catch (x) { /* segue sem captura */ }
       document.documentElement.classList.add('sx-dragging');
-      if (press.id !== 'tab') { document.documentElement.classList.add('sx-moving'); say(t('dropHint'), true); }
+      if (press.id !== 'tab') { document.documentElement.classList.add('sx-moving'); say(t(window.sxCanOrder() ? 'dropOrder' : 'dropHint'), true); }
       chip = document.createElement('div');
       chip.className = 'sx-grab';
       chip.textContent = sound.name;
@@ -437,7 +446,7 @@
   document.addEventListener('pointerup', letGo, true);
   window.addEventListener('blur', letGo);
   /* Com uma janela aberta, espaço, setas e letras não podem mexer no que está atrás */
-  window.sxModal = function () { return !!document.querySelector('.v-dialog--active,dialog[open]'); };
+  window.sxModal = function () { return !!document.querySelector('.v-dialog--active,dialog[open],.v-menu__content.menuable__content__active'); };
   /* Arrastar o volume manda dezenas de valores por segundo, e cada um regrava a configuração */
   var volume = null, volumeTimer = null;
   window.sxVolume = function (settings) {
@@ -458,6 +467,17 @@
     Vue.observable(size);
     Vue.observable(lines);
     Vue.observable(between);
+    var lockSaved = '';
+    try { lockSaved = localStorage.getItem('sx-lock') || ''; } catch (e) { /* sem armazenamento */ }
+    var L = Vue.observable({ on: lockSaved === '1' });
+    window.sxLocked = function () { return L.on; };
+    window.sxCanOrder = function () { return !L.on && !window.sxGrouped() && !window.sxStore.getters.showFavorites; };
+    Vue.component('SxLock', { render: function (h) {
+      return h('button', { class: ['v-btn', 'v-size--default', 'mb-2'], attrs: { type: 'button', 'aria-pressed': String(L.on) }, on: { click: function () {
+        L.on = !L.on;
+        try { localStorage.setItem('sx-lock', L.on ? '1' : ''); } catch (e) { /* sem armazenamento */ }
+      } } }, [h('span', { class: 'v-btn__content' }, [h('i', { class: ['v-icon', 'v-icon--left', 'mdi', L.on ? 'mdi-lock' : 'mdi-lock-open-variant'], attrs: { 'aria-hidden': 'true' } }), t(L.on ? 'locked' : 'unlocked')])]);
+    } });
     F = Vue.observable({ tab: null, q: '', type: '', fav: false, key: false, group: saved, length: {} });
 
     /* Os atalhos globais não podem disparar enquanto se escreve */
