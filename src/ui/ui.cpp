@@ -2,6 +2,7 @@
 #if defined(__linux__)
 #include <glib.h>
 #endif
+#include <algorithm>
 #include <core/global/globals.hpp>
 #include <cstdint>
 #include <fancy.hpp>
@@ -15,6 +16,50 @@
 
 namespace Soundux::Objects
 {
+    //* Ignores case and accents and puts "2" before "10", comparing bytes would leave "Água" after "Zip"
+    static std::string nameKey(const std::string &name)
+    {
+#if defined(__linux__)
+        auto *valid = g_utf8_make_valid(name.c_str(), -1);
+        auto *folded = g_utf8_casefold(valid, -1);
+        auto *split = g_utf8_normalize(folded, -1, G_NORMALIZE_ALL);
+
+        std::string plain;
+        for (const auto *c = split; c && *c; c = g_utf8_next_char(c))
+        {
+            if (!g_unichar_ismark(g_utf8_get_char(c)))
+            {
+                plain.append(c, g_utf8_next_char(c));
+            }
+        }
+
+        auto *key = g_utf8_collate_key_for_filename(plain.c_str(), -1);
+        std::string rtn = key;
+
+        g_free(key);
+        g_free(split);
+        g_free(folded);
+        g_free(valid);
+        return rtn;
+#else
+        return name;
+#endif
+    }
+    static void sortByName(std::vector<Sound> &sounds)
+    {
+        std::vector<std::pair<std::pair<std::string, std::string>, Sound>> keyed;
+        keyed.reserve(sounds.size());
+        for (auto &sound : sounds)
+        {
+            keyed.emplace_back(std::make_pair(nameKey(sound.name), sound.name), std::move(sound));
+        }
+        std::sort(keyed.begin(), keyed.end(),
+                  [](const auto &first, const auto &second) { return first.first < second.first; });
+        for (std::size_t i = 0; i < keyed.size(); i++)
+        {
+            sounds.at(i) = std::move(keyed.at(i).second);
+        }
+    }
     void Window::setup()
     {
         NFD::Init();
@@ -136,12 +181,11 @@ namespace Soundux::Objects
                 });
                 break;
             case Enums::SortMode::Alphabetical_Descending:
-                std::sort(rtn.begin(), rtn.end(),
-                          [](const auto &first, const auto &second) { return first.name > second.name; });
+                sortByName(rtn);
+                std::reverse(rtn.begin(), rtn.end());
                 break;
             case Enums::SortMode::Alphabetical_Ascending:
-                std::sort(rtn.begin(), rtn.end(),
-                          [](const auto &first, const auto &second) { return first.name < second.name; });
+                sortByName(rtn);
                 break;
             }
 
