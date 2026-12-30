@@ -219,6 +219,9 @@ namespace Soundux::Objects
         webview->expose(Webview::Function("getFavorites", [this] { return Globals::gData.getFavoriteIds(); }));
         webview->expose(Webview::Function(
             "moveSound", [this](std::uint32_t id, std::uint32_t tab) { return moveSound(id, tab); }));
+        webview->expose(Webview::Function("setSoundOrder", [this](std::uint32_t id, const std::vector<std::uint32_t> &order) {
+            return setSoundOrder(id, order);
+        }));
         webview->expose(Webview::Function("renameSound", [this](std::uint32_t id, const std::string &name) {
             return renameSound(id, name);
         }));

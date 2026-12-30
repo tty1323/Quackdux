@@ -60,6 +60,7 @@
   }
 
   /* Devolve a aba só com o que deve aparecer. Os sons são os mesmos objetos, só a lista muda. */
+  window.sxGrouped = function () { return !!(F && F.group); };
   window.sxView = function (tab) {
     if (!F || !tab || tab.id !== F.tab) return tab;
     var q = plain(F.q.trim());
@@ -299,7 +300,33 @@
     store.dispatch('setActiveTabIndex', Math.max(0, order.indexOf(active)));
     store.dispatch('moveTabs');
   };
+  /* Ordem manual: só dentro da aba aberta, sem agrupar, porque agrupada a posição não apareceria */
+  var spot = null;
+  var clearSpot = function () {
+    if (spot) spot.el.classList.remove('sx-above', 'sx-below', 'sx-before', 'sx-after');
+    spot = null;
+  };
+  var aimSound = function (e) {
+    clearSpot();
+    var store = window.sxStore, tab = store.getters.currentTab;
+    if (store.getters.showFavorites || !tab || window.sxGrouped()) return;
+    var has = function (id) { return tab.sounds.some(function (s) { return s.id === id; }); };
+    var under = document.elementFromPoint(e.clientX, e.clientY), el = under && under.closest('[id^="sound-"]');
+    var id = el && Number(el.id.slice(6));
+    if (!el || id === dragged || !has(id) || !has(dragged)) return;
+    var box = el.getBoundingClientRect(), wide = box.width > innerWidth / 2;
+    var after = wide ? e.clientY > box.top + box.height / 2 : e.clientX > box.left + box.width / 2;
+    el.classList.add(wide ? (after ? 'sx-below' : 'sx-above') : (after ? 'sx-after' : 'sx-before'));
+    spot = { el: el, tab: tab.id, id: id, after: after };
+  };
+  var orderSound = function (sound, to) {
+    var store = window.sxStore, tab = store.getters.tabs[to.tab];
+    var order = tab.sounds.map(function (s) { return s.id; }).filter(function (x) { return x !== sound; });
+    order.splice(order.indexOf(to.id) + (to.after ? 1 : 0), 0, sound);
+    window.setSoundOrder(to.tab, order).then(function (ok) { if (ok) reload(); });
+  };
   var stopDrag = function () {
+    clearSpot();
     if (chip) chip.remove();
     if (dragged !== null) { mark(null); say(''); }
     clearInterval(scroller);
@@ -318,7 +345,7 @@
     var x = Math.max(0, Math.min(at.clientX + 14, innerWidth - chipSize[0] - 4)), y = Math.max(0, Math.min(at.clientY + 14, innerHeight - chipSize[1] - 4));
     chip.style.transform = 'translate3d(' + x + 'px,' + y + 'px,0)';
     if (dragged === 'tab') aim(at);
-    else { var tab = tabUnder(at); mark(tab && tab.el); }
+    else { var tab = tabUnder(at); mark(tab && tab.el); aimSound(at); }
     scrollTabs(at);
   };
   var swallow = function (e) { e.preventDefault(); e.stopPropagation(); };
@@ -361,12 +388,14 @@
   document.addEventListener('pointerup', function (e) {
     if (dragged === null) { press = null; return; }
     if (dragged === 'tab') aim(e);
-    var tab = tabUnder(e), sound = dragged, from = press && press.tab, to = slot;
+    if (dragged !== 'tab') aimSound(e);
+    var tab = tabUnder(e), sound = dragged, from = press && press.tab, to = slot, place = spot;
     stopDrag();
     /* O soltar também conta como clique, e tocaria o som */
     document.addEventListener('click', swallow, true);
     setTimeout(function () { document.removeEventListener('click', swallow, true); }, 50);
     if (sound === 'tab') { if (to) moveTab(from, to.index); return; }
+    if (place) return orderSound(sound, place);
     var target = tab && window.sxStore.getters.tabs[tab.id];
     if (target && !target.sounds.some(function (s) { return s.id === sound; })) window.sxMove(sound, tab.id);
   }, true);

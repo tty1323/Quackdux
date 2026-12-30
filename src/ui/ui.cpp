@@ -12,6 +12,7 @@
 #include <helper/audio/linux/pipewire/pipewire.hpp>
 #include <helper/audio/linux/pulseaudio/pulseaudio.hpp>
 #include <helper/misc/misc.hpp>
+#include <map>
 #include <nfd.hpp>
 #include <optional>
 
@@ -243,6 +244,22 @@ namespace Soundux::Objects
             case Enums::SortMode::Alphabetical_Ascending:
                 sortByName(rtn);
                 break;
+            case Enums::SortMode::Manual: {
+                //* Keeps the order the user dragged, new files go to the end by name
+                std::map<std::string, std::size_t> position;
+                for (std::size_t i = 0; i < tab.sounds.size(); i++)
+                {
+                    position.emplace(tab.sounds.at(i).path, i);
+                }
+                const auto of = [&](const Sound &sound) {
+                    const auto found = position.find(sound.path);
+                    return found == position.end() ? tab.sounds.size() : found->second;
+                };
+                sortByName(rtn);
+                std::stable_sort(rtn.begin(), rtn.end(),
+                                 [&](const auto &first, const auto &second) { return of(first) < of(second); });
+                break;
+            }
             }
 
             return rtn;
@@ -1046,6 +1063,35 @@ namespace Soundux::Objects
                                          << std::endl;
         onError(Enums::ErrorCode::TabDoesNotExist);
         return std::nullopt;
+    }
+    std::optional<Tab> Window::setSoundOrder(const std::uint32_t &id, const std::vector<std::uint32_t> &order)
+    {
+        auto tab = Globals::gData.getTab(id);
+        if (!tab)
+        {
+            onError(Enums::ErrorCode::TabDoesNotExist);
+            return std::nullopt;
+        }
+
+        std::map<std::uint32_t, std::size_t> position;
+        for (std::size_t i = 0; i < order.size(); i++)
+        {
+            position.emplace(order.at(i), i);
+        }
+        const auto of = [&](const Sound &sound) {
+            const auto found = position.find(sound.id);
+            return found == position.end() ? order.size() : found->second;
+        };
+        std::stable_sort(tab->sounds.begin(), tab->sounds.end(),
+                         [&](const auto &first, const auto &second) { return of(first) < of(second); });
+        tab->sortMode = Enums::SortMode::Manual;
+
+        auto newTab = Globals::gData.setTab(id, *tab);
+        if (newTab)
+        {
+            saveConfig();
+        }
+        return newTab;
     }
     std::optional<Sound> Window::setHotkey(const std::uint32_t &id, const std::vector<int> &hotkeys)
     {

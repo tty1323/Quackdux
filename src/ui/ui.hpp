@@ -89,6 +89,7 @@ namespace Soundux
             virtual std::optional<Tab> refreshTab(const std::uint32_t &);
             virtual std::vector<Tab> changeTabOrder(const std::vector<int> &);
             virtual std::optional<Tab> setSortMode(const std::uint32_t &, Enums::SortMode);
+            std::optional<Tab> setSoundOrder(const std::uint32_t &, const std::vector<std::uint32_t> &);
 
           protected:
             virtual bool toggleSoundPlayback();
