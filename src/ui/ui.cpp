@@ -1016,10 +1016,8 @@ namespace Soundux::Objects
                 }
             }
 
-            //* Keep offering the selected apps (and Sober) while their microphone is closed
-            auto remembered = Globals::gSettings.outputs;
-            remembered.emplace_back("Sober");
-            for (const auto &name : remembered)
+            //* Keep offering only the selected apps while their microphone is closed
+            for (const auto &name : Globals::gSettings.outputs)
             {
                 if (std::none_of(uniqueStreams.begin(), uniqueStreams.end(), [&](const auto &stream) {
                         return stream->name == name || stream->application == name;

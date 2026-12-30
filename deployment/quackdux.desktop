@@ -1,0 +1,13 @@
+[Desktop Entry]
+Type=Application
+Version=1.0
+Name=Quackdux
+GenericName=Soundboard
+Comment=Plays sounds through your microphone. Based on Soundux
+Comment[pt_BR]=Toca sons no microfone dos apps. Feito a partir do Soundux
+Exec=/opt/quackdux/soundux
+Icon=quackdux
+Terminal=false
+Categories=AudioVideo;Audio;
+Keywords=soundux;sons;soundpad;
+StartupWMClass=quackdux
