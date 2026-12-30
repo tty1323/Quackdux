@@ -2,7 +2,7 @@
   <img src="assets/quackdux.png" width="110" alt="Quackdux">
   <h1>Quackdux</h1>
   <p>Soundboard para Linux: toca sons no microfone dos seus apps.</p>
-  <p>Português | <a href="README.en.md">English</a></p>
+  <p>Português (Brasil) | <a href="README.en.md">English</a></p>
 </div>
 
 O Quackdux é uma versão modificada do [Soundux](https://github.com/Soundux/Soundux), que foi criado por Curve, D3SOX e [outras pessoas](https://github.com/Soundux/Soundux/graphs/contributors). Comecei a mexer nele em dezembro de 2026. Eles não têm ligação com esta versão e não dão suporte a ela.
@@ -39,6 +39,6 @@ Para os atalhos funcionarem no Wayland, seu usuário precisa estar no grupo `inp
 
 ## Licença
 
-[GPLv3](LICENSE), a mesma do Soundux, sem garantia. Se você distribuir o programa, entregue o código-fonte junto. A interface é a versão compilada do [soundux-ui](https://github.com/Soundux/soundux-ui) (GPLv3), com as minhas mudanças por cima.
+[GPLv3](LICENSE), a mesma do Soundux, sem garantia. Se você distribuir o programa, entregue o código-fonte junto. A interface é a versão compilada do [soundux-ui](https://github.com/Soundux/soundux-ui/tree/8fc20ba11bbc97587c47932b01bb7f580498d892) (GPLv3), com as minhas mudanças por cima.
 
 Os temas usam as cores de [Gruvbox](https://github.com/morhetz/gruvbox) (Pavel Pertsev), [Catppuccin](https://github.com/catppuccin/catppuccin), [Nord](https://github.com/nordtheme/nord), [Dracula](https://github.com/dracula/dracula-theme), [Tokyo Night](https://github.com/folke/tokyonight.nvim) e [Rosé Pine](https://github.com/rose-pine/rose-pine-theme). Os desenhos das telas vazias são do [unDraw](https://undraw.co).
