@@ -1,4 +1,6 @@
 #if defined(__linux__) && __has_include(<X11/Xlib.h>)
+#include <X11/keysym.h>
+#include <core/global/globals.hpp>
 #include "../hotkeys.hpp"
 #include <X11/X.h>
 #include <X11/XKBlib.h>
@@ -184,7 +186,7 @@ namespace Soundux::Objects
             return;
         }
 
-        Window root = DefaultRootWindow(display); // NOLINT
+        ::Window root = DefaultRootWindow(display); // NOLINT
 
         XIEventMask mask;
         mask.deviceid = XIAllMasterDevices;
@@ -248,13 +250,42 @@ namespace Soundux::Objects
             return "KEY_" + std::to_string(key);
         }
 
+        if (s == XK_space)
+        {
+            return Soundux::Globals::gSettings.language.value_or("").rfind("pt", 0) == 0 ? "Espa\u00e7o" : "Space";
+        }
+
+        static const std::map<KeySym, std::string> names = {
+            {XK_Control_L, "Ctrl"},        {XK_Control_R, "Ctrl R"},     {XK_Shift_L, "Shift"},
+            {XK_Shift_R, "Shift R"},       {XK_Alt_L, "Alt"},            {XK_Alt_R, "Alt R"},
+            {XK_ISO_Level3_Shift, "AltGr"}, {XK_Super_L, "Super"},       {XK_Super_R, "Super R"},
+            {XK_Return, "Enter"},          {XK_Escape, "Esc"},           {XK_Prior, "Page Up"},
+            {XK_Next, "Page Down"},        {XK_Caps_Lock, "Caps Lock"},  {XK_Num_Lock, "Num Lock"},
+            {XK_BackSpace, "Backspace"},   {XK_dead_acute, "\u00b4"},    {XK_dead_grave, "`"},
+            {XK_dead_tilde, "~"},          {XK_dead_circumflex, "^"},    {XK_dead_diaeresis, "\u00a8"}};
+
+        if (auto name = names.find(s); name != names.end())
+        {
+            return name->second;
+        }
+        //* These symbols have the same number as their Latin-1 character
+        if (s > 0x20 && s < 0x7f)
+        {
+            return std::string(1, static_cast<char>(s >= 'a' && s <= 'z' ? s - 'a' + 'A' : s));
+        }
+        if (s > 0xa0 && s <= 0xff)
+        {
+            return {static_cast<char>(0xc0 | (s >> 6)), static_cast<char>(0x80 | (s & 0x3f))};
+        }
+
         auto *str = XKeysymToString(s);
         if (str == nullptr)
         {
             return "KEY_" + std::to_string(key);
         }
 
-        return str;
+        std::string name = str;
+        return name.rfind("KP_", 0) == 0 ? "Num " + name.substr(3) : name;
     }
 
     void Hotkeys::stop()

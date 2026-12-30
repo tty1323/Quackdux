@@ -7,6 +7,15 @@ std::string SystemInfo::getSettingsInfo()
     auto settingsJson = nlohmann::json(Soundux::Globals::gSettings);
 
     std::string rtn;
+    //* The icons of the picked apps are long base64 texts
+    for (auto &output : settingsJson["outputs"])
+    {
+        if (output.is_object())
+        {
+            output.erase("appIcon");
+        }
+    }
+
     for (const auto &item : settingsJson.items())
     {
         rtn += item.key() + ": " + item.value().dump() + "\n";
@@ -17,5 +26,5 @@ std::string SystemInfo::getSettingsInfo()
 
 std::string SystemInfo::getSummary()
 {
-    return getSystemInfo() + "\n" + getSettingsInfo() + "\n" + "SOUNDUX_VERSION: " + SOUNDUX_VERSION;
+    return getSystemInfo() + "@app=" + SOUNDUX_VERSION + "\n\n@settings=\n" + getSettingsInfo();
 }

@@ -27,7 +27,7 @@ index 953f4de..5f17ba6 100644
      target_link_libraries(webview INTERFACE ${GTK3_LIBRARIES} ${WEBKIT2_LIBRARIES} pthread)
      target_include_directories(webview SYSTEM PUBLIC ${GTK3_INCLUDE_DIRS} ${WEBKIT2_INCLUDE_DIRS} ${PROJECT_SOURCE_DIR})
 diff --git a/webview/include/core/basewindow.hpp b/webview/include/core/basewindow.hpp
-index 880219d..eeb4111 100644
+index 880219d..240db67 100644
 --- a/webview/include/core/basewindow.hpp
 +++ b/webview/include/core/basewindow.hpp
 @@ -36,8 +36,7 @@ namespace Webview
@@ -48,8 +48,17 @@ index 880219d..eeb4111 100644
          virtual void handleRawCallRequest(const std::string &);
          JavaScriptFunction &callFunctionInternal(JavaScriptFunction &&);
  
+@@ -123,6 +121,8 @@ namespace Webview
+         virtual void runCode(const std::string &) = 0;
+         /// \effects Makes the given javascript code run on document load
+         virtual void injectCode(const std::string &) = 0;
++        //* Colour shown until the page has painted
++        virtual void setBackground(const std::string &) {}
+ 
+         /// \effects Sets the close-callback to the given callback
+         /// \remarks If the callback returns `true` the webview will not close
 diff --git a/webview/include/core/linux/window.hpp b/webview/include/core/linux/window.hpp
-index 90589d8..31013bb 100644
+index 90589d8..c8f4ba8 100644
 --- a/webview/include/core/linux/window.hpp
 +++ b/webview/include/core/linux/window.hpp
 @@ -1,5 +1,7 @@
@@ -73,6 +82,15 @@ index 90589d8..31013bb 100644
        public:
          Window(std::size_t width, std::size_t height);
          Window(const std::string &identifier, std::size_t width,
+@@ -45,6 +53,7 @@ namespace Webview
+         void enableDevTools(bool state) override;
+         void runCode(const std::string &code) override;
+         void injectCode(const std::string &code) override;
++        void setBackground(const std::string &color) override;
+     };
+ } // namespace Webview
+ #endif
+\ No newline at end of file
 diff --git a/webview/src/core/basewindow.cpp b/webview/src/core/basewindow.cpp
 index 0c87f7b..5cfe702 100644
 --- a/webview/src/core/basewindow.cpp
@@ -151,7 +169,7 @@ index 0c87f7b..5cfe702 100644
      std::lock_guard lock(nativeCallRequestsMutex);
      return nativeCallRequests.emplace(sequence, function).first->second;
 diff --git a/webview/src/core/linux/window.cpp b/webview/src/core/linux/window.cpp
-index 51067f0..0dfae67 100644
+index 51067f0..3f91336 100644
 --- a/webview/src/core/linux/window.cpp
 +++ b/webview/src/core/linux/window.cpp
 @@ -1,6 +1,7 @@
@@ -204,7 +222,7 @@ index 51067f0..0dfae67 100644
  void Webview::Window::show()
  {
      BaseWindow::show();
-@@ -121,7 +150,7 @@ void Webview::Window::runOnIdle(std::function<void()> func)
+@@ -121,16 +150,25 @@ void Webview::Window::runOnIdle(std::function<void()> func)
  void Webview::Window::runCode(const std::string &code)
  {
      runOnIdle([this, code] {
@@ -213,7 +231,17 @@ index 51067f0..0dfae67 100644
                                         nullptr, nullptr);
      });
  }
-@@ -130,7 +159,7 @@ void Webview::Window::injectCode(const std::string &code)
+ 
++void Webview::Window::setBackground(const std::string &color)
++{
++    GdkRGBA rgba;
++    if (gdk_rgba_parse(&rgba, color.c_str()))
++    {
++        webkit_web_view_set_background_color(reinterpret_cast<WebKitWebView *>(webview), &rgba);
++    }
++}
++
+ void Webview::Window::injectCode(const std::string &code)
  {
      auto *manager = webkit_web_view_get_user_content_manager(reinterpret_cast<WebKitWebView *>(webview));
      webkit_user_content_manager_add_script(

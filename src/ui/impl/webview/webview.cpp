@@ -1,3 +1,4 @@
+#include <array>
 #include "webview.hpp"
 #include <process.hpp>
 #include <core/global/globals.hpp>
@@ -62,6 +63,20 @@ namespace Soundux::Objects
 
         exposeFunctions();
         fetchTranslations();
+
+        //* The page starts with the chosen theme, language and background instead of switching after loading
+        static const std::array<const char *, 11> backgrounds = {"#17191a", "#17191a", "#f7f8f8", "#1d2021",
+                                                                 "#fbf1c7", "#1e1e2e", "#eff1f5", "#2e3440",
+                                                                 "#282a36", "#1a1b26", "#191724"};
+        const auto theme = static_cast<std::size_t>(Globals::gSettings.theme);
+        const std::string background = theme < backgrounds.size() ? backgrounds.at(theme) : backgrounds.front();
+
+        webview->setBackground(background);
+        webview->injectCode("window.sxBoot=" +
+                            nlohmann::json{{"theme", Globals::gSettings.theme},
+                                           {"language", Globals::gSettings.language}}
+                                .dump(-1, ' ', false, nlohmann::json::error_handler_t::replace) +
+                            ";document.documentElement.style.background='" + background + "';");
 
         webview->setCloseCallback([this]() { return onClose(); });
         webview->setResizeCallback([this](int width, int height) { onResize(width, height); });
