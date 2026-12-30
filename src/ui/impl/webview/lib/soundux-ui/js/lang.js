@@ -14,7 +14,7 @@
       secSound: 'Som', secKeys: 'Atalhos', secLook: 'Aparência', secApp: 'Aplicativo', listen: 'Ouvir os sons em', mic: 'Microfone (muda em todo o sistema)', sysDefault: 'Padrão do sistema', offline: 'desconectado', dark: 'escuro', light: 'claro',
       preview: 'Ouvir só eu', rename: 'Renomear', renameTitle: 'Renomear som', save: 'Salvar', cancel: 'Cancelar', renamed: 'Som renomeado', renameFail: 'Não deu para renomear. O nome já existe, começa com ponto ou tem uma barra (/).',
       send: 'Enviar som para', nobody: 'Ninguém', nobodyHint: 'Só você ouve', open: 'Microfone aberto', closed: 'Fechado, conecta quando abrir', many: 'Enviar para vários apps', asMic: 'Usado como microfone', apps: 'apps', noApps: 'Abra o microfone num app e ele aparece aqui.',
-      madeBy: 'Feito por Trento', contact: 'Discord do Trento:', copied2: 'Discord copiado:', basedOn: 'Feito a partir do Soundux, de Curve, D3SOX e colaboradores', origDiscord: 'Discord dos criadores do Soundux', origSite: 'Site do Soundux', origCode: 'Código do Soundux', origSupport: 'Apoiar os criadores do Soundux', license: 'Software livre, licença GPLv3, sem garantia' },
+      myCode: 'GitHub oficial do Quackdux', madeBy: 'Feito por Trento', contact: 'Discord do Trento:', copied2: 'Discord copiado:', basedOn: 'Feito a partir do Soundux, de Curve, D3SOX e colaboradores', origDiscord: 'Discord dos criadores do Soundux', origSite: 'Site do Soundux', origCode: 'Código do Soundux', origSupport: 'Apoiar os criadores do Soundux', license: 'Software livre, licença GPLv3, sem garantia' },
     en: {
       lines: 'Lines between sounds',
       sideLines: 'Lines between buttons',
@@ -28,7 +28,7 @@
       secSound: 'Sound', secKeys: 'Hotkeys', secLook: 'Appearance', secApp: 'Application', listen: 'Listen on', mic: 'Microphone (changes the whole system)', sysDefault: 'System default', offline: 'disconnected', dark: 'dark', light: 'light',
       preview: 'Play only for me', rename: 'Rename', renameTitle: 'Rename sound', save: 'Save', cancel: 'Cancel', renamed: 'Sound renamed', renameFail: 'Could not rename. The name is taken, starts with a dot or has a slash (/).',
       send: 'Send sound to', nobody: 'Nobody', nobodyHint: 'Only you hear it', open: 'Microphone open', closed: 'Closed, connects when it opens', many: 'Send to several apps', asMic: 'Used as microphone', apps: 'apps', noApps: 'Open the microphone in an app and it shows up here.',
-      madeBy: 'Made by Trento', contact: "Trento's Discord:", copied2: 'Discord copied:', basedOn: 'Based on Soundux, by Curve, D3SOX and contributors', origDiscord: "Soundux creators' Discord", origSite: 'Soundux website', origCode: 'Soundux source code', origSupport: 'Support the Soundux creators', license: 'Free software, GPLv3 license, no warranty' },
+      myCode: 'Official Quackdux GitHub', madeBy: 'Made by Trento', contact: "Trento's Discord:", copied2: 'Discord copied:', basedOn: 'Based on Soundux, by Curve, D3SOX and contributors', origDiscord: "Soundux creators' Discord", origSite: 'Soundux website', origCode: 'Soundux source code', origSupport: 'Support the Soundux creators', license: 'Free software, GPLv3 license, no warranty' },
     es: {
       lines: 'Líneas entre los sonidos',
       sideLines: 'Líneas entre los botones',
@@ -42,7 +42,7 @@
       secSound: 'Sonido', secKeys: 'Atajos', secLook: 'Apariencia', secApp: 'Aplicación', listen: 'Escuchar en', mic: 'Micrófono (cambia en todo el sistema)', sysDefault: 'Predeterminado del sistema', offline: 'desconectado', dark: 'oscuro', light: 'claro',
       preview: 'Escuchar solo yo', rename: 'Renombrar', renameTitle: 'Renombrar sonido', save: 'Guardar', cancel: 'Cancelar', renamed: 'Sonido renombrado', renameFail: 'No se pudo renombrar. El nombre ya existe, empieza con punto o tiene una barra (/).',
       send: 'Enviar sonido a', nobody: 'Nadie', nobodyHint: 'Solo lo oyes tú', open: 'Micrófono abierto', closed: 'Cerrada, se conecta al abrirse', many: 'Enviar a varias aplicaciones', asMic: 'Usado como micrófono', apps: 'aplicaciones', noApps: 'Abre el micrófono en una aplicación y aparecerá aquí.',
-      madeBy: 'Hecho por Trento', contact: 'Discord de Trento:', copied2: 'Discord copiado:', basedOn: 'Basado en Soundux, de Curve, D3SOX y colaboradores', origDiscord: 'Discord de los creadores de Soundux', origSite: 'Web de Soundux', origCode: 'Código de Soundux', origSupport: 'Apoyar a los creadores de Soundux', license: 'Software libre, licencia GPLv3, sin garantía' },
+      myCode: 'GitHub oficial de Quackdux', madeBy: 'Hecho por Trento', contact: 'Discord de Trento:', copied2: 'Discord copiado:', basedOn: 'Basado en Soundux, de Curve, D3SOX y colaboradores', origDiscord: 'Discord de los creadores de Soundux', origSite: 'Web de Soundux', origCode: 'Código de Soundux', origSupport: 'Apoyar a los creadores de Soundux', license: 'Software libre, licencia GPLv3, sin garantía' },
     fr: {
       lines: 'Lignes entre les sons',
       sideLines: 'Lignes entre les boutons',
@@ -56,7 +56,7 @@
       secSound: 'Son', secKeys: 'Raccourcis', secLook: 'Apparence', secApp: 'Application', listen: 'Écouter sur', mic: 'Microphone (change tout le système)', sysDefault: 'Par défaut du système', offline: 'déconnecté', dark: 'sombre', light: 'clair',
       preview: 'Écouter seul', rename: 'Renommer', renameTitle: 'Renommer le son', save: 'Enregistrer', cancel: 'Annuler', renamed: 'Son renommé', renameFail: 'Impossible de renommer. Le nom existe déjà, commence par un point ou contient une barre (/).',
       send: 'Envoyer le son à', nobody: 'Personne', nobodyHint: "Vous seul l'entendez", open: 'Microphone ouvert', closed: "Fermée, se connecte à l'ouverture", many: 'Envoyer à plusieurs applications', asMic: 'Utilisé comme microphone', apps: 'applications', noApps: 'Ouvrez le microphone dans une application et elle apparaîtra ici.',
-      madeBy: 'Fait par Trento', contact: 'Discord de Trento :', copied2: 'Discord copié :', basedOn: 'Basé sur Soundux, de Curve, D3SOX et leurs contributeurs', origDiscord: 'Discord des créateurs de Soundux', origSite: 'Site de Soundux', origCode: 'Code de Soundux', origSupport: 'Soutenir les créateurs de Soundux', license: 'Logiciel libre, licence GPLv3, sans garantie' },
+      myCode: 'GitHub officiel de Quackdux', madeBy: 'Fait par Trento', contact: 'Discord de Trento :', copied2: 'Discord copié :', basedOn: 'Basé sur Soundux, de Curve, D3SOX et leurs contributeurs', origDiscord: 'Discord des créateurs de Soundux', origSite: 'Site de Soundux', origCode: 'Code de Soundux', origSupport: 'Soutenir les créateurs de Soundux', license: 'Logiciel libre, licence GPLv3, sans garantie' },
     de: {
       lines: 'Linien zwischen den Sounds',
       sideLines: 'Linien zwischen den Knöpfen',
@@ -70,7 +70,7 @@
       secSound: 'Ton', secKeys: 'Tastenkürzel', secLook: 'Aussehen', secApp: 'Anwendung', listen: 'Anhören über', mic: 'Mikrofon (ändert das ganze System)', sysDefault: 'Systemstandard', offline: 'getrennt', dark: 'dunkel', light: 'hell',
       preview: 'Nur für mich abspielen', rename: 'Umbenennen', renameTitle: 'Sound umbenennen', save: 'Speichern', cancel: 'Abbrechen', renamed: 'Sound umbenannt', renameFail: 'Umbenennen nicht möglich. Der Name ist vergeben, beginnt mit einem Punkt oder enthält einen Schrägstrich (/).',
       send: 'Ton senden an', nobody: 'Niemand', nobodyHint: 'Nur du hörst es', open: 'Mikrofon offen', closed: 'Geschlossen, verbindet beim Öffnen', many: 'An mehrere Apps senden', asMic: 'Als Mikrofon verwendet', apps: 'Apps', noApps: 'Öffne das Mikrofon in einer App, dann erscheint sie hier.',
-      madeBy: 'Von Trento', contact: 'Discord von Trento:', copied2: 'Discord kopiert:', basedOn: 'Basiert auf Soundux von Curve, D3SOX und Mitwirkenden', origDiscord: 'Discord der Soundux-Entwickler', origSite: 'Soundux-Website', origCode: 'Soundux-Quellcode', origSupport: 'Soundux-Entwickler unterstützen', license: 'Freie Software, GPLv3-Lizenz, ohne Garantie' },
+      myCode: 'Offizielles Quackdux-GitHub', madeBy: 'Von Trento', contact: 'Discord von Trento:', copied2: 'Discord kopiert:', basedOn: 'Basiert auf Soundux von Curve, D3SOX und Mitwirkenden', origDiscord: 'Discord der Soundux-Entwickler', origSite: 'Soundux-Website', origCode: 'Soundux-Quellcode', origSupport: 'Soundux-Entwickler unterstützen', license: 'Freie Software, GPLv3-Lizenz, ohne Garantie' },
     it: {
       lines: 'Linee tra i suoni',
       sideLines: 'Linee tra i pulsanti',
@@ -84,7 +84,7 @@
       secSound: 'Audio', secKeys: 'Scorciatoie', secLook: 'Aspetto', secApp: 'Applicazione', listen: 'Ascolta su', mic: 'Microfono (cambia in tutto il sistema)', sysDefault: 'Predefinito del sistema', offline: 'scollegato', dark: 'scuro', light: 'chiaro',
       preview: 'Ascolta solo io', rename: 'Rinomina', renameTitle: 'Rinomina suono', save: 'Salva', cancel: 'Annulla', renamed: 'Suono rinominato', renameFail: 'Impossibile rinominare. Il nome esiste già, inizia con un punto o contiene una barra (/).',
       send: 'Invia audio a', nobody: 'Nessuno', nobodyHint: 'Lo senti solo tu', open: 'Microfono aperto', closed: "Chiusa, si collega all'apertura", many: 'Invia a più applicazioni', asMic: 'Usato come microfono', apps: 'applicazioni', noApps: "Apri il microfono in un'applicazione e comparirà qui.",
-      madeBy: 'Fatto da Trento', contact: 'Discord di Trento:', copied2: 'Discord copiato:', basedOn: 'Basato su Soundux, di Curve, D3SOX e collaboratori', origDiscord: 'Discord dei creatori di Soundux', origSite: 'Sito di Soundux', origCode: 'Codice di Soundux', origSupport: 'Sostieni i creatori di Soundux', license: 'Software libero, licenza GPLv3, senza garanzia' }
+      myCode: 'GitHub ufficiale di Quackdux', madeBy: 'Fatto da Trento', contact: 'Discord di Trento:', copied2: 'Discord copiato:', basedOn: 'Basato su Soundux, di Curve, D3SOX e collaboratori', origDiscord: 'Discord dei creatori di Soundux', origSite: 'Sito di Soundux', origCode: 'Codice di Soundux', origSupport: 'Sostieni i creatori di Soundux', license: 'Software libero, licenza GPLv3, senza garanzia' }
   };
 
   /* Consertos nas traduções originais: textos que faltavam, errados ou com {marcadores} traduzidos, que somem na tela */

@@ -5,7 +5,7 @@
   <p><a href="README.md">Brazilian Portuguese</a> | English</p>
 </div>
 
-Quackdux is a modified version of [Soundux](https://github.com/Soundux/Soundux), which was created by Curve, D3SOX and [other people](https://github.com/Soundux/Soundux/graphs/contributors). I started changing it in December 2026. They are not affiliated with this version and don't support it.
+Quackdux is a modified version of [Soundux](https://github.com/Soundux/Soundux), which was created by Curve, D3SOX and [other people](https://github.com/Soundux/Soundux/graphs/contributors). I'm [Trento](https://github.com/tty1323), and I started changing it in December 2026. They are not affiliated with this version and don't support it.
 
 ## Found a bug?
 

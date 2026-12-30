@@ -5,7 +5,7 @@
   <p>Português (Brasil) | <a href="README.en.md">English</a></p>
 </div>
 
-O Quackdux é uma versão modificada do [Soundux](https://github.com/Soundux/Soundux), que foi criado por Curve, D3SOX e [outras pessoas](https://github.com/Soundux/Soundux/graphs/contributors). Comecei a mexer nele em dezembro de 2026. Eles não têm ligação com esta versão e não dão suporte a ela.
+O Quackdux é uma versão modificada do [Soundux](https://github.com/Soundux/Soundux), que foi criado por Curve, D3SOX e [outras pessoas](https://github.com/Soundux/Soundux/graphs/contributors). Quem mexe nele desde dezembro de 2026 sou eu, [Trento](https://github.com/tty1323). Eles não têm ligação com esta versão e não dão suporte a ela.
 
 ## Achou um erro?
 
