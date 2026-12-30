@@ -37,7 +37,7 @@ namespace Soundux::Objects
                 defaultPlayback = device;
             }
 #if defined(__linux__)
-            if (device.name == "soundux_sink")
+            if (device.name == "quackdux_sink")
             {
                 nullSink = device;
             }

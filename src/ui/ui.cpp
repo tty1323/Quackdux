@@ -1094,7 +1094,7 @@ namespace Soundux::Objects
             auto streams = Globals::gAudioBackend->getRecordingApps();
             for (auto &stream : streams)
             {
-                if (stream->application.find("soundux") != std::string::npos)
+                if (stream->application.find("quackdux") != std::string::npos)
                 {
                     continue;
                 }
@@ -1158,7 +1158,7 @@ namespace Soundux::Objects
 
             for (auto &stream : streams)
             {
-                if (stream->application.find("soundux") != std::string::npos)
+                if (stream->application.find("quackdux") != std::string::npos)
                 {
                     continue;
                 }

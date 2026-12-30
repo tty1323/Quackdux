@@ -129,7 +129,7 @@ namespace Soundux::Objects
                 const std::string monitor = ".monitor";
                 const bool isMonitor =
                     id.size() > monitor.size() && id.compare(id.size() - monitor.size(), monitor.size(), monitor) == 0;
-                if (!id.empty() && !isMonitor && id.find("soundux_sink") == std::string::npos)
+                if (!id.empty() && !isMonitor && id.find("quackdux_sink") == std::string::npos)
                 {
                     rtn.push_back({{"id", id}, {"name", text("description", id)}});
                 }

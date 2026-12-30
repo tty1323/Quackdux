@@ -17,7 +17,7 @@ namespace Soundux::Objects
 
         mainloop = PulseApi::mainloop_new();
         mainloopApi = PulseApi::mainloop_get_api(mainloop);
-        context = PulseApi::context_new(mainloopApi, "soundux");
+        context = PulseApi::context_new(mainloopApi, "quackdux");
         PulseApi::context_connect(context, nullptr, pa_context_flags::PA_CONTEXT_NOFLAGS, nullptr);
 
         auto data = std::make_pair(false, false);
@@ -69,7 +69,7 @@ namespace Soundux::Objects
 
         await(PulseApi::context_load_module(
             context, "module-null-sink",
-            "sink_name=soundux_sink rate=44100 sink_properties=device.description=soundux_sink",
+            "sink_name=quackdux_sink rate=44100 sink_properties=device.description=quackdux_sink",
             []([[maybe_unused]] pa_context *m, std::uint32_t id, void *userData) {
                 if (static_cast<int>(id) < 0)
                 {
@@ -84,7 +84,7 @@ namespace Soundux::Objects
 
         await(PulseApi::context_load_module(
             context, "module-loopback",
-            ("rate=44100 source=" + defaultSource + " sink=soundux_sink sink_dont_move=true source_dont_move=true")
+            ("rate=44100 source=" + defaultSource + " sink=quackdux_sink sink_dont_move=true source_dont_move=true")
                 .c_str(),
             []([[maybe_unused]] pa_context *m, std::uint32_t id, void *userData) {
                 if (static_cast<int>(id) < 0)
@@ -100,7 +100,7 @@ namespace Soundux::Objects
 
         await(PulseApi::context_load_module(
             context, "module-null-sink",
-            "sink_name=soundux_sink_passthrough rate=44100 sink_properties=device.description=soundux_sink_passthrough",
+            "sink_name=quackdux_sink_passthrough rate=44100 sink_properties=device.description=quackdux_sink_passthrough",
             []([[maybe_unused]] pa_context *m, std::uint32_t id, void *userData) {
                 if (static_cast<int>(id) < 0)
                 {
@@ -115,7 +115,7 @@ namespace Soundux::Objects
 
         await(PulseApi::context_load_module(
             context, "module-loopback",
-            "source=soundux_sink_passthrough.monitor sink=soundux_sink source_dont_move=true",
+            "source=quackdux_sink_passthrough.monitor sink=quackdux_sink source_dont_move=true",
             []([[maybe_unused]] pa_context *m, std::uint32_t id, void *userData) {
                 if (static_cast<int>(id) < 0)
                 {
@@ -129,7 +129,7 @@ namespace Soundux::Objects
             &passthroughSink));
 
         await(PulseApi::context_load_module(
-            context, "module-loopback", "source=soundux_sink_passthrough.monitor source_dont_move=true",
+            context, "module-loopback", "source=quackdux_sink_passthrough.monitor source_dont_move=true",
             []([[maybe_unused]] pa_context *m, std::uint32_t id, void *userData) {
                 if (static_cast<int>(id) < 0)
                 {
@@ -219,7 +219,7 @@ namespace Soundux::Objects
             []([[maybe_unused]] pa_context *ctx, const pa_module_info *info, [[maybe_unused]] int eol, void *userData) {
                 if (info && info->argument)
                 {
-                    if (std::string(info->argument).find("soundux") != std::string::npos)
+                    if (std::string(info->argument).find("quackdux") != std::string::npos)
                     {
                         auto *thiz = reinterpret_cast<PulseAudio *>(userData);
                         PulseApi::context_unload_module(thiz->context, info->index, nullptr, nullptr);
@@ -287,7 +287,7 @@ namespace Soundux::Objects
             await(PulseApi::context_unload_module(context, *loopBack, nullptr, nullptr));
 
             await(PulseApi::context_load_module(
-                context, "module-loopback", ("rate=44100 source=" + defaultSource + " sink=soundux_sink").c_str(),
+                context, "module-loopback", ("rate=44100 source=" + defaultSource + " sink=quackdux_sink").c_str(),
                 []([[maybe_unused]] pa_context *m, std::uint32_t id, void *userData) {
                     if (static_cast<int>(id) < 0)
                     {
@@ -308,7 +308,7 @@ namespace Soundux::Objects
 
             bool success = false;
             await(PulseApi::context_set_default_source(
-                context, "soundux_sink.monitor",
+                context, "quackdux_sink.monitor",
                 []([[maybe_unused]] pa_context *ctx, int success, void *userData) {
                     *reinterpret_cast<bool *>(userData) = success;
                 },
@@ -316,7 +316,7 @@ namespace Soundux::Objects
 
             if (!success)
             {
-                Fancy::fancy.logTime().failure() << "Failed to set default source to soundux" << std::endl;
+                Fancy::fancy.logTime().failure() << "Failed to set default source to quackdux" << std::endl;
                 return false;
             }
             return true;
@@ -336,7 +336,7 @@ namespace Soundux::Objects
 
             await(PulseApi::context_load_module(
                 context, "module-loopback",
-                ("rate=44100 source=" + defaultSource + " sink=soundux_sink sink_dont_move=true source_dont_move=true")
+                ("rate=44100 source=" + defaultSource + " sink=quackdux_sink sink_dont_move=true source_dont_move=true")
                     .c_str(),
                 []([[maybe_unused]] pa_context *m, std::uint32_t id, void *userData) {
                     auto *pair = reinterpret_cast<decltype(result) *>(userData);
@@ -392,7 +392,7 @@ namespace Soundux::Objects
                 bool success = true;
 
                 await(PulseApi::context_move_sink_input_by_name(
-                    context, pulsePlayback->id, "soundux_sink_passthrough",
+                    context, pulsePlayback->id, "quackdux_sink_passthrough",
                     []([[maybe_unused]] pa_context *ctx, int success, void *userData) {
                         if (!success)
                         {
@@ -500,7 +500,7 @@ namespace Soundux::Objects
             {
                 bool success = true;
                 await(PulseApi::context_move_source_output_by_name(
-                    context, pulseApp->id, "soundux_sink.monitor",
+                    context, pulseApp->id, "quackdux_sink.monitor",
                     []([[maybe_unused]] pa_context *ctx, int success, void *userData) {
                         if (!success)
                         {
@@ -512,7 +512,7 @@ namespace Soundux::Objects
                 if (!success)
                 {
                     Fancy::fancy.logTime().warning() << "Failed to move " + pulseApp->application << "(" << pulseApp->id
-                                                     << ") to soundux sink" << std::endl;
+                                                     << ") to quackdux sink" << std::endl;
                 }
             }
         }
@@ -597,7 +597,7 @@ namespace Soundux::Objects
                     await(PulseApi::context_move_sink_input_by_index(context, pulsePlaybackApp->id, pulseOriginal->sink,
                                                                      nullptr, nullptr));
                     Fancy::fancy.logTime().success()
-                        << "Recovered " << pulsePlaybackApp->id << " from soundux passthrough" << std::endl;
+                        << "Recovered " << pulsePlaybackApp->id << " from quackdux passthrough" << std::endl;
                 }
             }
         }
@@ -620,7 +620,7 @@ namespace Soundux::Objects
                     await(PulseApi::context_move_source_output_by_index(context, pulseRecordingApp->id,
                                                                         pulseOriginal->source, nullptr, nullptr));
                     Fancy::fancy.logTime().success()
-                        << "Recovered " << pulseRecordingApp->id << " from soundux sink" << std::endl;
+                        << "Recovered " << pulseRecordingApp->id << " from quackdux sink" << std::endl;
                 }
             }
         }

@@ -117,6 +117,7 @@ set_target_properties(soundux PROPERTIES
 
 set_target_properties(soundux PROPERTIES VERSION ${PROJECT_VERSION})
 set_target_properties(soundux PROPERTIES PROJECT_NAME ${PROJECT_NAME})
+set_target_properties(soundux PROPERTIES OUTPUT_NAME quackdux)
 
 
 if(USE_FLATPAK)

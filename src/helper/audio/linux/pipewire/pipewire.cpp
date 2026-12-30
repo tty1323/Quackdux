@@ -232,7 +232,7 @@ namespace Soundux::Objects
             if (strcmp(type, PW_TYPE_INTERFACE_Node) == 0)
             {
                 const auto *name = spa_dict_lookup(props, PW_KEY_NODE_NAME);
-                if (name && strstr(name, "soundux"))
+                if (name && strstr(name, "quackdux"))
                 {
                     return;
                 }
@@ -480,7 +480,7 @@ namespace Soundux::Objects
         pw_properties *props = PipeWireApi::properties_new(nullptr, nullptr);
 
         PipeWireApi::properties_set(props, PW_KEY_MEDIA_CLASS, "Audio/Sink");
-        PipeWireApi::properties_set(props, PW_KEY_NODE_NAME, "soundux_sink");
+        PipeWireApi::properties_set(props, PW_KEY_NODE_NAME, "quackdux_sink");
         PipeWireApi::properties_set(props, PW_KEY_FACTORY_NAME, "support.null-audio-sink");
 
         auto *proxy = reinterpret_cast<pw_proxy *>(
@@ -524,7 +524,7 @@ namespace Soundux::Objects
     {
         pw_properties *props = PipeWireApi::properties_new(nullptr, nullptr);
 
-        PipeWireApi::properties_set(props, PW_KEY_APP_NAME, "soundux");
+        PipeWireApi::properties_set(props, PW_KEY_APP_NAME, "quackdux");
         PipeWireApi::properties_setf(props, PW_KEY_LINK_INPUT_PORT, "%u", in);
         PipeWireApi::properties_setf(props, PW_KEY_LINK_OUTPUT_PORT, "%u", out);
 
@@ -766,7 +766,7 @@ namespace Soundux::Objects
 
             for (const auto &[portId, port] : ports)
             {
-                if (port.direction != SPA_DIRECTION_OUTPUT || port.portAlias.find("soundux_sink") == std::string::npos)
+                if (port.direction != SPA_DIRECTION_OUTPUT || port.portAlias.find("quackdux_sink") == std::string::npos)
                     continue;
 
                 for (const auto &[nodePortId, nodePort] : node.ports)
@@ -919,7 +919,7 @@ namespace Soundux::Objects
 
             for (const auto &[portId, port] : ports)
             {
-                if (port.direction == SPA_DIRECTION_INPUT && port.portAlias.find("soundux") != std::string::npos)
+                if (port.direction == SPA_DIRECTION_INPUT && port.portAlias.find("quackdux") != std::string::npos)
                 {
                     for (const auto &[nodePortId, nodePort] : node.ports)
                     {
