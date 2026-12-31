@@ -35,6 +35,7 @@ Esta lista cresce conforme os erros aparecem.
 - Tocar, pausar e pular são ouvidos mais rápido
 - Se você pular com o som pausado, ele continua do ponto novo
 - Som muito curto não fica mais preso como "tocando"
+- Com "silenciar o microfone durante a reprodução" ligado, o microfone continuava mudo depois de pausar um som, ou se você desligasse o PC com um tocando
 - Segurar Espaço ficava alternando entre tocar e pausar
 - Abas com uns 1.000 sons travavam na hora de tocar
 

@@ -35,6 +35,7 @@ This list grows as bugs turn up.
 - Play, pause and jumps are heard sooner
 - If you jump while paused, it resumes from the new point
 - Very short sounds don't get stuck as "playing" anymore
+- With "mute microphone during playback" on, the mic stayed muted after you paused a sound, or if you shut the PC down while one was playing
 - Holding Space used to flip between play and pause over and over
 - Tabs with around 1,000 sounds used to lag when you played something
 

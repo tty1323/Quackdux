@@ -12,6 +12,10 @@
 #include <helper/trayhost/trayhost.hpp>
 #include <helper/version/check.hpp>
 #include <helper/ytdl/youtube-dl.hpp>
+#if defined(__linux__)
+#include <csignal>
+#include <glib-unix.h>
+#endif
 
 #ifdef _WIN32
 #include "../../assets/icon.h"
@@ -528,6 +532,19 @@ namespace Soundux::Objects
     }
     void WebView::mainLoop()
     {
+#if defined(__linux__)
+        //* Logging out or "kill" has to leave through here too, or the microphone stays muted
+        for (const auto signal : {SIGTERM, SIGINT, SIGHUP})
+        {
+            g_unix_signal_add(
+                signal,
+                [](gpointer window) -> gboolean {
+                    static_cast<Webview::Window *>(window)->exit();
+                    return G_SOURCE_REMOVE;
+                },
+                webview.get());
+        }
+#endif
         webview->run();
         if (tray)
         {

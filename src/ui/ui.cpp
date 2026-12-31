@@ -742,6 +742,8 @@ namespace Soundux::Objects
             Globals::gAudio.pause(*remoteSoundId);
         }
 
+        updateMicrophoneHold();
+
         if (playingSound)
         {
             return *playingSound;
@@ -759,6 +761,8 @@ namespace Soundux::Objects
         {
             Globals::gAudio.resume(*remoteSoundId);
         }
+
+        updateMicrophoneHold();
 
         if (playingSound)
         {
@@ -837,6 +841,10 @@ namespace Soundux::Objects
         if (Globals::gAudio.getPlayingSounds().empty())
         {
             onAllSoundsFinished();
+        }
+        else
+        {
+            updateMicrophoneHold();
         }
 
         return status;
@@ -1324,6 +1332,10 @@ namespace Soundux::Objects
         {
             onAllSoundsFinished();
         }
+        else
+        {
+            updateMicrophoneHold(sound.id);
+        }
     }
     void Window::onAllSoundsFinished()
     {
@@ -1360,6 +1372,51 @@ namespace Soundux::Objects
                     onError(Enums::ErrorCode::FailedToMute);
                 }
             }
+        }
+#endif
+    }
+    void Window::updateMicrophoneHold(std::optional<std::uint32_t> finished)
+    {
+        bool left = false;
+        bool audible = false;
+        for (const auto &sound : Globals::gAudio.getPlayingSounds())
+        {
+            if (!finished || sound.id != *finished)
+            {
+                left = true;
+                audible = audible || !sound.paused;
+            }
+        }
+        //* With nothing left, onAllSoundsFinished takes care of it
+        if (!left)
+        {
+            return;
+        }
+
+        if (!Globals::gSettings.pushToTalkKeys.empty())
+        {
+            if (audible)
+            {
+                Globals::gHotKeys.pressKeys(Globals::gSettings.pushToTalkKeys);
+            }
+            else
+            {
+                Globals::gHotKeys.releaseKeys(Globals::gSettings.pushToTalkKeys);
+            }
+        }
+        if (!Globals::gSettings.muteDuringPlayback)
+        {
+            return;
+        }
+#if defined(__linux__)
+        if (Globals::gAudioBackend && !Globals::gAudioBackend->muteInput(audible))
+        {
+            onError(Enums::ErrorCode::FailedToMute);
+        }
+#elif defined(_WIN32)
+        if (Globals::gWinSound && Globals::gWinSound->getMic() && !Globals::gWinSound->getMic()->mute(audible))
+        {
+            onError(Enums::ErrorCode::FailedToMute);
         }
 #endif
     }

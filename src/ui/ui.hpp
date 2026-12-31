@@ -52,6 +52,8 @@ namespace Soundux
 
           protected:
             virtual void onAllSoundsFinished();
+            //* Gives the microphone back while every sound is paused, takes it again when one plays
+            void updateMicrophoneHold(std::optional<std::uint32_t> finished = std::nullopt);
 
           protected:
             virtual std::vector<Sound> getTabContent(const Tab &) const;
