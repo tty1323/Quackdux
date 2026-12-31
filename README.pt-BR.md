@@ -9,6 +9,20 @@ Feito por [Trent](https://github.com/tty1323).
 
 O Quackdux é uma versão modificada do [Soundux](https://github.com/Soundux/Soundux), que foi criado por Curve, D3SOX e [outras pessoas](https://github.com/Soundux/Soundux/graphs/contributors). Comecei a mexer nele em dezembro de 2026. Os autores originais não têm ligação com esta versão e não dão suporte a ela.
 
+## Prévias
+
+Um som tocando pra dentro de um jogo, com o aviso de que o seu microfone está mudo:
+
+<p align="center"><img src="assets/previews/main-pt.png" width="760" alt="Quackdux tocando um som, com um aviso de microfone mudo"></p>
+
+Configurações:
+
+<p align="center"><img src="assets/previews/settings-pt.png" width="760" alt="Janela de configurações do Quackdux"></p>
+
+Quatro dos temas (Catppuccin Mocha, Nord, Tokyo Night e Rosé Pine):
+
+<p align="center"><img src="assets/previews/themes.png" width="760" alt="Quackdux em quatro temas de cores"></p>
+
 ## Achou um erro?
 
 Sou novo em programação e também em vibe coding. Fiz o Quackdux com ajuda de IA (Claude Code), então você pode achar alguns erros. Sempre que achar um, coloque nas [Issues](https://github.com/tty1323/Quackdux/issues) aqui do GitHub, contando o que você fez, o que aconteceu e qual distribuição você usa. Até agora só testei no CachyOS com niri.
@@ -21,6 +35,8 @@ Sou novo em programação e também em vibe coding. Fiz o Quackdux com ajuda de 
 - Arrastar sons entre abas, mudar a ordem das abas, renomear e pausar
 - Ordem dos sons do seu jeito: é só arrastar (a lista rola sozinha nas bordas), e o cadeado trava quando você terminar
 - "Ouvir só eu", para testar um som sem os outros escutarem
+- Enquanto um som deixa seu microfone mudo, uma faixa avisa e deixa você falar por cima. Se a janela não estiver na frente, chega uma notificação.
+- Adicionar aba, abrir pasta e recarregar ficam num menu só
 - Filtros, contagem e separação por tipo, duração ou letra
 - Download com yt-dlp em áudio original, Opus, M4A, FLAC, MP3 ou vídeo (até 1080p), com nome à sua escolha, inteiro ou só um trecho
 - Também toca ogg, oga, opus, m4a, aac, wma, mp4, webm e mkv
@@ -36,6 +52,8 @@ Esta lista cresce conforme os erros aparecem.
 - Se você pular com o som pausado, ele continua do ponto novo
 - Som muito curto não fica mais preso como "tocando"
 - Com "silenciar o microfone durante a reprodução" ligado, o microfone continuava mudo depois de pausar um som, ou se você desligasse o PC com um tocando
+- Pausar um som do "ouvir só eu" podia deixar o microfone mudo. Um deles ainda tocando depois que os outros acabavam também.
+- Ligar o "silenciar o microfone durante a reprodução" com tudo pausado já silenciava na hora
 - Segurar Espaço ficava alternando entre tocar e pausar
 - Abas com uns 1.000 sons travavam na hora de tocar
 
@@ -48,6 +66,8 @@ Esta lista cresce conforme os erros aparecem.
 - A busca rola até o som encontrado, e som apagado some dela
 - Os menus Ordenar e Modo playlist continuam com a opção marcada
 - As setas trocavam de aba com um menu aberto
+- O Esc não fechava os menus do botão direito
+- Clicar com o botão direito em outra coisa deixava o menu antigo aberto, e eles se empilhavam
 - Ligar os dois volumes copia o controle que você mexeu por último
 
 ### Downloads
@@ -75,6 +95,10 @@ Esta lista cresce conforme os erros aparecem.
 
 - Enquanto o "silenciar o microfone durante a reprodução" está silenciando você, o ícone de microfone do sistema pode continuar mostrando que ele está ligado
 - Dois apps com o mesmo nome de fluxo de áudio podem aparecer como um só na lista de saída (ainda não confirmei)
+- Os menus do botão direito não abrem pelo teclado
+- Com um botão da faixa do microfone selecionado, o Espaço pausa o som em vez de apertar o botão. O Enter funciona.
+- Se você estiver falando por cima e pausar o som, a faixa continua dizendo que o áudio continua
+- Se o último som acabar no exato momento em que o microfone está sendo silenciado, ele pode ficar mudo. Vi isso lendo o código, nunca aconteceu nos testes.
 
 ## O que falta melhorar
 

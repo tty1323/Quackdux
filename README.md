@@ -9,6 +9,20 @@ Made by [Trent](https://github.com/tty1323).
 
 Quackdux is a modified version of [Soundux](https://github.com/Soundux/Soundux), which was created by Curve, D3SOX and [other people](https://github.com/Soundux/Soundux/graphs/contributors). I started changing it in December 2026. The original authors are not affiliated with this version and don't support it.
 
+## Screenshots
+
+A sound playing into a game, with the bar that says your mic is muted:
+
+<p align="center"><img src="assets/previews/main-en.png" width="760" alt="Quackdux playing a sound, with a bar saying the microphone is muted"></p>
+
+Settings:
+
+<p align="center"><img src="assets/previews/settings-en.png" width="760" alt="Quackdux settings window"></p>
+
+Four of the themes (Catppuccin Mocha, Nord, Tokyo Night and Rosé Pine):
+
+<p align="center"><img src="assets/previews/themes.png" width="760" alt="Quackdux in four color themes"></p>
+
 ## Found a bug?
 
 I'm new to programming (and to vibe coding too, lol). I made Quackdux with help from AI (Claude Code), so you may run into some bugs. Whenever you do, please report it in the [Issues](https://github.com/tty1323/Quackdux/issues) here on GitHub, saying what you did, what happened and which distro you use. So far I have only tested it on CachyOS with niri.
@@ -21,6 +35,8 @@ I'm new to programming (and to vibe coding too, lol). I made Quackdux with help 
 - Drag sounds between tabs, reorder tabs, rename and pause
 - Put your sounds in your own order by dragging them (the list scrolls by itself near the edges), then lock it
 - "Play only for me", to try a sound without others hearing it
+- While a sound has your mic muted, a bar tells you and lets you talk over it. If the window is not in front, you get one notification.
+- Add tab, open folder and reload are in a single menu
 - Filters, counts and grouping by type, length or letter
 - Downloads with yt-dlp as the original audio, Opus, M4A, FLAC, MP3 or video (up to 1080p), with a name of your choice, all of it or only part
 - Also plays ogg, oga, opus, m4a, aac, wma, mp4, webm and mkv
@@ -36,6 +52,8 @@ This list grows as bugs turn up.
 - If you jump while paused, it resumes from the new point
 - Very short sounds don't get stuck as "playing" anymore
 - With "mute microphone during playback" on, the mic stayed muted after you paused a sound, or if you shut the PC down while one was playing
+- Pausing a "play only for me" sound could mute your mic. So could one still playing after the other sounds ended.
+- Turning on "mute microphone during playback" with everything paused muted the mic right away
 - Holding Space used to flip between play and pause over and over
 - Tabs with around 1,000 sounds used to lag when you played something
 
@@ -48,6 +66,8 @@ This list grows as bugs turn up.
 - Search scrolls to the sound it found, and deleted sounds are gone from it
 - The Sort and Playlist mode menus keep their selection
 - Arrow keys switched tabs while a menu was open
+- Esc did not close the right-click menus
+- Right-clicking something else left the old menu open, and they piled up
 - Linking the two volumes copies the slider you moved last
 
 ### Downloads
@@ -75,6 +95,10 @@ This list grows as bugs turn up.
 
 - While "mute microphone during playback" is muting you, your desktop's mic icon may still show the microphone as on
 - Two apps with the same audio stream name may show up as one in the output list (not confirmed yet)
+- Right-click menus can't be opened from the keyboard
+- With a button on the mic bar focused, Space pauses the sound instead of pressing it. Enter works.
+- If you are talking over a sound and pause it, the bar still says the sound keeps playing
+- If the last sound ends at the exact moment the mic is being muted, it might stay muted. This came from reading the code, and I have not seen it happen.
 
 ## To improve
 

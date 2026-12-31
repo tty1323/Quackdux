@@ -469,7 +469,19 @@
   document.addEventListener('pointerup', letGo, true);
   window.addEventListener('blur', letGo);
   /* Com uma janela aberta, espaço, setas e letras não podem mexer no que está atrás */
-  window.sxModal = function () { return !!document.querySelector('.v-dialog--active,dialog[open],.v-menu__content.menuable__content__active'); };
+  window.sxModal = function () { return !!document.querySelector('.v-dialog--active,dialog[open],.v-menu__content.menuable__content__active,.sx-menu'); };
+  /* Fecha os menus do botão direito (os de posição solta). As listas das configurações ficam de fora, senão o Esc fechava a janela junto */
+  var closeMenus = function () {
+    Array.prototype.forEach.call(document.querySelectorAll('.v-menu__content.menuable__content__active .v-list'), function (list) {
+      var menu = list.__vue__;
+      while (menu && menu.$options.name !== 'v-menu') menu = menu.$parent;
+      if (menu && menu.absolute) menu.isActive = false;
+    });
+  };
+  /* Eles não pegam o foco, então o Esc do Vuetify não chega neles */
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape') closeMenus(); }, true);
+  /* Outro botão direito não fecha o que já está aberto, e eles se empilhavam */
+  document.addEventListener('contextmenu', function (e) { if (!e.target.closest('.v-menu__content')) closeMenus(); }, true);
   /* Arrastar o volume manda dezenas de valores por segundo, e cada um regrava a configuração */
   var volume = null, volumeTimer = null;
   window.sxVolume = function (settings) {
@@ -560,7 +572,8 @@
     Vue.component('SxMute', {
       computed: {
         state: function () {
-          var playing = this.$store.getters.currentPlayingSounds;
+          /* A prévia não mexe no microfone */
+          var playing = this.$store.getters.currentPlayingSounds.filter(function (s) { return !window.sxWasPreview(s.id); });
           if (!playing.length) return 'quiet';
           if (!this.$store.getters.settings.muteDuringPlayback) return 'open';
           if (MN.talking) return 'talking';
@@ -572,6 +585,8 @@
           clearTimeout(quietTimer);
           /* Trocar de áudio passa um instante sem nada tocando, isso não encerra a conversa */
           if (now === 'quiet') quietTimer = setTimeout(function () { MN.dismissed = false; if (MN.talking) talk(false); }, 700);
+          /* Desligar a opção nas configurações também encerra o falar por cima */
+          if (now === 'open' && MN.talking) talk(false);
           this.tell();
         }
       },
@@ -607,7 +622,12 @@
       data: function () { return { open: false, place: {} }; },
       mounted: function () {
         var self = this;
-        this.away = function (e) { if (self.open && (e.type === 'keydown' ? e.key === 'Escape' : !self.$el.contains(e.target))) self.open = false; };
+        this.away = function (e) {
+          if (!self.open || (e.type === 'keydown' ? e.key !== 'Escape' : self.$el.contains(e.target))) return;
+          self.open = false;
+          /* Quem estava no menu pelo teclado volta para o botão */
+          if (e.type === 'keydown' && self.$el.contains(document.activeElement)) self.$el.querySelector('.sx-tabmenu-btn').focus();
+        };
         document.addEventListener('pointerdown', this.away, true);
         document.addEventListener('keydown', this.away, true);
       },
@@ -620,7 +640,8 @@
         var button = function (cls, icon, label, disabled, click, extra) {
           var attrs = { type: 'button', disabled: disabled };
           Object.keys(extra || {}).forEach(function (k) { attrs[k] = extra[k]; });
-          return h('button', { class: cls, attrs: attrs, on: { click: function (e) { e.currentTarget.blur(); click(); } } },
+          /* detail é 0 quando o clique vem do teclado, e aí o foco não pode sumir */
+          return h('button', { class: cls, attrs: attrs, on: { click: function (e) { if (e.detail) e.currentTarget.blur(); click(e); } } },
             [h('span', { class: 'v-btn__content' }, [h('i', { class: ['v-icon', 'v-icon--left', 'mdi', icon], attrs: { 'aria-hidden': 'true' } }), label])]);
         };
         var main = ['v-btn', 'v-size--default', 'mb-2'];
@@ -629,12 +650,14 @@
         var item = function (icon, label, disabled, click) {
           return button(['sx-menu-item'], icon, label, disabled, function () { self.open = false; click(); });
         };
-        return h('div', { class: 'sx-tabmenu' }, [
-          button(main.concat('sx-tabmenu-btn'), 'mdi-folder-plus', t('mnTabs'), false, function () {
+        var leave = function (e) { if (e.relatedTarget && !self.$el.contains(e.relatedTarget)) self.open = false; };
+        return h('div', { class: 'sx-tabmenu', on: { focusout: leave } }, [
+          button(main.concat('sx-tabmenu-btn'), 'mdi-folder-plus', t('mnTabs'), false, function (e) {
             /* Fixo na janela: a coluna dos botões corta o que passa da largura dela */
             var at = self.$el.getBoundingClientRect();
             self.place = { top: at.top + 42 + 'px', right: window.innerWidth - at.right + 'px' };
             self.open = !self.open;
+            if (self.open && !e.detail) self.$nextTick(function () { self.$el.querySelector('.sx-menu-item').focus(); });
           }, { 'aria-expanded': String(this.open) }),
           this.open ? h('div', { class: 'sx-menu', style: this.place }, [
             item('mdi-folder-plus', this.$t('actions.addTab'), false, function () { store.dispatch('addTab'); }),

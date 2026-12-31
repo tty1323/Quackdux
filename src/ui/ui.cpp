@@ -568,8 +568,10 @@ namespace Soundux::Objects
         if (!playingSound)
         {
             onError(Enums::ErrorCode::FailedToPlay);
+            return std::nullopt;
         }
-        return playingSound;
+        previews->insert(playingSound->id);
+        return *playingSound;
     }
     std::optional<PlayingSound> Window::playSound(const std::uint32_t &id)
     {
@@ -942,11 +944,9 @@ namespace Soundux::Objects
             {
                 if (settings.muteDuringPlayback && !oldSettings.muteDuringPlayback)
                 {
+                    //* With everything paused the microphone stays open
                     talkOver = false;
-                    if (!Globals::gAudioBackend->muteInput(true))
-                    {
-                        onError(Enums::ErrorCode::FailedToMute);
-                    }
+                    updateMicrophoneHold();
                 }
                 else if (!settings.muteDuringPlayback && oldSettings.muteDuringPlayback)
                 {
@@ -1385,7 +1385,7 @@ namespace Soundux::Objects
             if (!finished || sound.id != *finished)
             {
                 left = true;
-                audible = audible || !sound.paused;
+                audible = audible || (!sound.paused && previews->count(sound.id) == 0);
             }
         }
         //* With nothing left, onAllSoundsFinished takes care of it

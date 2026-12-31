@@ -8,6 +8,7 @@
 #include <atomic>
 #include <cstdint>
 #include <queue>
+#include <set>
 #include <string>
 #include <var_guard.hpp>
 
@@ -37,6 +38,8 @@ namespace Soundux
 
           protected:
             sxl::var_guard<std::map<std::uint32_t, std::uint32_t>> groupedSounds;
+            //* Previews never hold the microphone or the push to talk key
+            sxl::var_guard<std::set<std::uint32_t>> previews;
             std::optional<std::uint32_t> getRemoteSound(std::uint32_t id);
             void saveConfig();
 
