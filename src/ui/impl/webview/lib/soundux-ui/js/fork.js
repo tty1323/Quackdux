@@ -255,10 +255,6 @@
     });
   };
   /* Só conta como pausado se nenhuma cópia desse som ainda estiver tocando */
-  window.sxHeld = function (playing, id) {
-    var same = playing.filter(function (p) { return p.sound && p.sound.id === id; });
-    return same.length > 0 && same.every(function (p) { return p.paused; });
-  };
   window.sxPaused = function (paused) {
     window.sxStore.commit('updateSoundPlayback', { currentPlayingSounds: window.sxStore.getters.currentPlayingSounds, paused: paused });
   };
@@ -494,6 +490,22 @@
     Vue.observable(size);
     Vue.observable(lines);
     Vue.observable(between);
+    /* Cada linha olha so o proprio estado: tocar um som nao redesenha a aba inteira */
+    var rows = {}, lit = [];
+    var row = function (id) { return rows[id] || (rows[id] = Vue.observable({ s: '' })); };
+    window.sxRow = function (id) { var s = row(id).s; return { 'sx-playing': s !== '', 'sx-paused': s === 'paused' }; };
+    setTimeout(function () {
+      window.sxStore.watch(function (state, getters) {
+        return getters.currentPlaying.map(function (p) { return p.sound ? p.sound.id + ':' + (p.paused ? 1 : 0) : ''; }).join();
+      }, function () {
+        var next = {};
+        window.sxStore.getters.currentPlaying.forEach(function (p) {
+          if (p.sound) next[p.sound.id] = p.paused && next[p.sound.id] !== 'playing' ? 'paused' : 'playing';
+        });
+        lit.concat(Object.keys(next)).forEach(function (id) { row(id).s = next[id] || ''; });
+        lit = Object.keys(next);
+      }, { immediate: true });
+    }, 0);
     var lockSaved = '';
     try { lockSaved = localStorage.getItem('sx-lock') || ''; } catch (e) { /* sem armazenamento */ }
     var L = Vue.observable({ on: lockSaved === '1' });

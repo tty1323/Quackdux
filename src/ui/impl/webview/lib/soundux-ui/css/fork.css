@@ -1,8 +1,11 @@
 /* Quackdux: camada visual por cima da interface original */
 .theme--dark.v-application{--bg:#17191a;--raise:#212425;--hover:#ffffff0d;--line:#ffffff17;--text:#e9eceb;--soft:#9ba3a0;--on:#0d1f18}
 .theme--light.v-application{--bg:#f7f8f8;--raise:#fff;--hover:#0000000a;--line:#0000001a;--text:#1d2221;--soft:#5d6663;--on:#0d1f18;--ink:#1b7354}
-.v-application{--duck:var(--v-primary-base);--ink:var(--duck);--top:76px;--foot:0px;--list:calc(100vh - var(--top) - 52px - 12px - var(--foot));background:var(--bg)!important;color:var(--text)!important;letter-spacing:0}
-.v-application:has(.v-footer){--foot:56px}
+.v-application{--duck:var(--v-primary-base);--ink:var(--duck);--top:76px;--list:calc(100vh - var(--top) - 52px - 12px);background:var(--bg)!important;color:var(--text)!important;letter-spacing:0}
+/* A barra de baixo encolhe so o que precisa. Mudar uma variavel na raiz recalculava a tela inteira (0,3 s com 1000 sons) */
+.v-application:has(.v-footer) .v-main .container{height:calc(100vh - 56px)}
+.v-application:has(.v-footer) :is(#list-view,#grid-view,#launchpad-view){height:calc(var(--list) - 56px)!important}
+.v-application:has(.v-footer) :is(.no-sounds,.no-favorites){height:calc(var(--list) - 8px)!important}
 .v-application .v-btn,.v-application .v-tab{text-transform:none;letter-spacing:0;font-weight:500}
 .v-application .v-btn--has-bg,.v-application .v-btn--is-elevated{box-shadow:none}
 .v-application :focus-visible{outline:2px solid var(--duck);outline-offset:-2px}
@@ -11,7 +14,7 @@
 .v-application .v-btn::before,.v-application .v-list-item::before{transition:none}
 
 /* topo */
-.v-main .container{display:grid;grid-template-columns:auto auto minmax(0,1fr) 260px;grid-template-rows:var(--top) minmax(0,1fr);column-gap:20px;align-items:center;padding:0 16px 12px;height:calc(100vh - var(--foot))}
+.v-main .container{display:grid;grid-template-columns:auto auto minmax(0,1fr) 260px;grid-template-rows:var(--top) minmax(0,1fr);column-gap:20px;align-items:center;padding:0 16px 12px;height:calc(100vh)}
 .v-main .container>.row:nth-child(1),.v-main .container>.row:nth-child(2){display:contents}
 .v-main .container>.row>.spacer{display:none}
 .v-main .container>.row:nth-child(1)>.col:first-child{grid-area:1/1;display:flex;align-items:center;padding:0}
@@ -130,7 +133,7 @@
 .launchpad-button>span.v-btn__content .content .text{padding:0 24px;line-height:1.15}
 
 /* contagem, filtros e separação */
-.v-application{--list:calc(100vh - var(--top) - 52px - 48px - 12px - var(--foot))}
+.v-application{--list:calc(100vh - var(--top) - 52px - 48px - 12px)}
 .v-application .no-sounds,.v-application .no-favorites{height:calc(var(--list) + 48px)!important}
 .sx-tab-count{margin-left:7px;font-size:.78rem;font-weight:400;color:var(--soft)}
 .sx-bar{position:relative;display:flex;align-items:center;gap:12px;height:40px;margin-bottom:8px}

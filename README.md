@@ -40,16 +40,15 @@ This list grows as bugs turn up.
 - Video thumbnails that showed up as a gray placeholder now load
 - Icons and buttons react right away instead of fading in over 0.3 s
 - A few icons that did not match their button were replaced
+- Playing a sound no longer lags in tabs with around 1,000 sounds
 
 ## Known issues
 
 - Two apps with the same audio stream name may show up as one in the output list (not confirmed yet)
-- With about 1,000 sounds in one tab, the "playing" highlight takes around 0.3 s to appear
 
 ## To improve
 
 - Ready-made packages for each distro
-- Say "converting" while a download is being converted or trimmed
 - Check app pass through on a real desktop
 
 ## Install

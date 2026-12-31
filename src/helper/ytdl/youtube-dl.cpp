@@ -179,6 +179,12 @@ namespace Soundux::Objects
                 static const std::regex progressRegex(R"(([0-9.,]+)%.*(ETA (.+)))");
 
                 std::smatch match;
+                //* yt-dlp is done downloading and is converting: the UI says so at 100%
+                if (data.find("[ExtractAudio]") != std::string::npos)
+                {
+                    Globals::gGui->onDownloadProgressed(100, "");
+                    return;
+                }
                 if (std::regex_search(data, match, progressRegex))
                 {
                     if (match[1].matched && match[3].matched)
@@ -336,6 +342,7 @@ namespace Soundux::Objects
             }
             edit.emplace_back(result.u8string());
 
+            Globals::gGui->onDownloadProgressed(100, "");
             success = run(edit, ticket);
             if (success)
             {
