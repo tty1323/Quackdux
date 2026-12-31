@@ -4,6 +4,7 @@
 Run it after using a new mdi- icon, or the icon will be blank. Needs python-fonttools and python-brotli.
 The full font and rules are read from git history.
 """
+import base64
 import pathlib
 import re
 import subprocess
@@ -42,11 +43,13 @@ with tempfile.TemporaryDirectory() as tmp:
          f"--output-file={UI / 'fonts/materialdesignicons-subset.woff2'}"]
     )
 
+#* The font goes inside the CSS, so the icons are there in the first frame
+data = base64.b64encode((UI / "fonts/materialdesignicons-subset.woff2").read_bytes()).decode()
 css = (UI / CSS).read_text()
 css = RULE.sub("", css)
 css = FACE.sub(
     "@font-face{font-family:Material Design Icons;"
-    'src:url(../fonts/materialdesignicons-subset.woff2) format("woff2");font-weight:400;font-style:normal}',
+    f'src:url(data:font/woff2;base64,{data}) format("woff2");font-weight:400;font-style:normal;font-display:block}}',
     css,
 )
 css = css.rstrip("\n") + "".join(f'.{name}:before{{content:"{icons[name]}"}}' for name in used) + "\n"

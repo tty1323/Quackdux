@@ -69,15 +69,15 @@
     };
     requestAnimationFrame(go);
   };
-  window.sxGrouped = function () { return !!(F && F.group); };
+  var matching = function (q) {
+    return function (s) { return (!q || plain(s.name).includes(q)) && (!F.type || ext(s) === F.type) && (!F.fav || s.isFavorite) && (!F.key || hasKey(s)); };
+  };
   window.sxView = function (tab) {
     if (!F || !tab || tab.id !== F.tab) return tab;
     var q = plain(F.q.trim());
     /* Sem filtro devolve a mesma aba, assim a lista não é redesenhada ao trocar de pasta */
     if (!q && !F.type && !F.fav && !F.key && !F.group) return tab;
-    var sounds = tab.sounds.filter(function (s) {
-      return (!q || plain(s.name).includes(q)) && (!F.type || ext(s) === F.type) && (!F.fav || s.isFavorite) && (!F.key || hasKey(s));
-    });
+    var sounds = tab.sounds.filter(matching(q));
     var heads = {};
     if (F.group) {
       var groups = {};
@@ -145,9 +145,9 @@
     var palette = PALETTES[theme - 3], dark = palette ? palette[3] : theme === 1 || (theme !== 2 && systemDark.matches), root = document.documentElement.classList;
     framework.theme.themes[dark ? 'dark' : 'light'].primary = palette ? palette[2] : '#52b18c';
     framework.theme.dark = dark;
-    PALETTES.forEach(function (p) { root.remove('sx-' + p[0]); });
+    /* Só mexe na classe que muda: tirar e pôr a mesma recalculava a tela inteira a cada troca de aba */
+    PALETTES.forEach(function (p) { root.toggle('sx-' + p[0], !!palette && p[0] === palette[0]); });
     root.toggle('sx-palette', !!palette);
-    if (palette) root.add('sx-' + palette[0]);
     clearTimeout(painting);
     painting = setTimeout(paint, 0, palette ? palette[2] : '#52b18c');
   };
@@ -510,7 +510,7 @@
     try { lockSaved = localStorage.getItem('sx-lock') || ''; } catch (e) { /* sem armazenamento */ }
     var L = Vue.observable({ on: lockSaved === '1' });
     window.sxLocked = function () { return L.on; };
-    window.sxCanOrder = function () { return !L.on && !window.sxGrouped() && !window.sxStore.getters.showFavorites; };
+    window.sxCanOrder = function () { return !L.on && !F.group && !window.sxStore.getters.showFavorites; };
     Vue.component('SxLock', { render: function (h) {
       return h('button', { class: ['v-btn', 'v-size--default', 'mb-2'], attrs: { type: 'button', 'aria-pressed': String(L.on) }, on: { click: function () {
         L.on = !L.on;
@@ -518,6 +518,9 @@
       } } }, [h('span', { class: 'v-btn__content' }, [h('i', { class: ['v-icon', 'v-icon--left', 'mdi', L.on ? 'mdi-lock' : 'mdi-lock-open-variant'], attrs: { 'aria-hidden': 'true' } }), t(L.on ? 'locked' : 'unlocked')])]);
     } });
     F = Vue.observable({ tab: null, q: '', type: '', fav: false, key: false, group: saved, length: {} });
+    /* Medir opus e m4a abre um ffprobe por arquivo, então a duração fica guardada enquanto o arquivo não mudar */
+    var known = {};
+    try { known = JSON.parse(localStorage.getItem('sx-lengths')) || {}; } catch (e) { /* sem armazenamento */ }
 
     /* Os atalhos globais não podem disparar enquanto se escreve */
     var typingTimer;
@@ -548,7 +551,7 @@
 
     /* Opções do download: formato e volume ficam guardados, nome e trecho valem só para o próximo */
     var keep = function (k, v) { try { if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); } catch (e) { return null; } };
-    var D = Vue.observable({ format: keep('sx-dl-format') === 'original' ? 'original' : 'mp3', normalize: keep('sx-dl-norm') === '1', name: '', start: '', end: '', volume: 100 });
+    var D = Vue.observable({ format: ['original', 'opus', 'm4a', 'flac', 'mp3', 'video'].indexOf(keep('sx-dl-format')) >= 0 ? keep('sx-dl-format') : 'original', name: '', start: '', end: '' });
     var timeOk = function (v) { return !v.trim() || /^(\d{1,4}:){0,2}\d{1,5}(\.\d+)?$/.test(v.trim()); };
     var secs = function (v) { return v.trim().split(':').reduce(function (n, p) { return n * 60 + Number(p); }, 0); };
     window.sxDlValid = function (length) {
@@ -556,8 +559,8 @@
       if (length && D.start.trim() && secs(D.start) >= length) return false;
       return !D.end.trim() || secs(D.end) > secs(D.start);
     };
-    window.sxDlReset = function () { D.name = D.start = D.end = ''; D.volume = 100; };
-    window.sxDownload = function (url) { return window.startYoutubeDLDownload(url, D.format, D.name.trim(), D.start.trim(), D.end.trim(), D.normalize, D.volume); };
+    window.sxDlReset = function () { D.name = D.start = D.end = ''; };
+    window.sxDownload = function (url) { return window.startYoutubeDLDownload(url, D.format, D.name.trim(), D.start.trim(), D.end.trim()); };
     window.sxTime = function (sec) { sec = Math.round(sec || 0); return sec ? ' · ' + Math.floor(sec / 60) + ':' + String(sec % 60).padStart(2, '0') : ''; };
     Vue.component('SxDlOptions', { render: function (h) {
       var field = function (key, label, hint, wrong) {
@@ -568,11 +571,7 @@
         return h('button', { class: { 'sx-on': D.format === value }, attrs: { type: 'button', 'aria-pressed': String(D.format === value) }, on: { click: function () { D.format = value; keep('sx-dl-format', value); } } }, label);
       };
       return h('div', { class: 'sx-dl' }, [
-        h('div', { class: 'sx-dl-row' }, [h('div', { class: 'sx-dl-format' }, [pick('mp3', 'MP3'), pick('original', t('dlOriginal'))]),
-          h('div', { class: 'sx-dl-boost' }, [h('span', t('dlVolume')), h('div', { class: 'sx-dl-format', attrs: { role: 'group', 'aria-label': t('dlVolume') } }, [100, 150, 200, 300].map(function (v) {
-            return h('button', { class: { 'sx-on': D.volume === v }, attrs: { type: 'button', 'aria-pressed': String(D.volume === v) }, on: { click: function () { D.volume = v; } } }, v + '%');
-          }))]),
-          D.format === 'mp3' ? h('label', { class: 'sx-many' }, [h('input', { attrs: { type: 'checkbox' }, domProps: { checked: D.normalize }, on: { change: function (e) { D.normalize = e.target.checked; keep('sx-dl-norm', D.normalize ? '1' : ''); } } }), t('dlNormal')]) : null]),
+        h('div', { class: 'sx-dl-row' }, [h('div', { class: 'sx-dl-format' }, [pick('original', t('dlOriginal')), pick('opus', 'Opus'), pick('m4a', 'M4A'), pick('flac', 'FLAC'), pick('mp3', 'MP3'), pick('video', t('dlVideo'))])]),
         h('div', { class: 'sx-dl-row' }, [field('name', 'dlName', ''), field('start', 'dlStart', '0:00', !timeOk(D.start)), field('end', 'dlEnd', '0:00', !timeOk(D.end))])
       ]);
     } });
@@ -595,6 +594,7 @@
           field.remove();
           say(t('copied2') + ' ' + CONTACT);
         }) : null,
+        link('mdi-github', 'github.com/tty1323', to('https://github.com/tty1323')),
         link('mdi-github', t('myCode'), to('https://github.com/tty1323/quackdux')),
         h('p', { class: 'sx-origin' }, t('basedOn')),
         link('mdi-discord', t('origDiscord'), to('https://discord.gg/4HwSGN4Ec2')),
@@ -743,9 +743,21 @@
       watch: {
         'tab.id': { immediate: true, handler: function (id) { F.tab = id; reset(); } },
         types: function (now) { if (F.type && !now.some(function (x) { return x[0] === F.type; })) F.type = ''; },
-        paths: { immediate: true, handler: function (paths) {
-          var missing = paths.filter(function (p) { return !(p in F.length); });
-          if (missing.length && window.getDurations) window.getDurations(missing).then(function (r) { if (r) F.length = Object.assign({}, F.length, r); });
+        paths: { immediate: true, handler: function () {
+          var missing = [], stamps = {}, found = {};
+          this.tab.sounds.forEach(function (s) {
+            if (s.path in F.length) return;
+            var k = known[s.path];
+            if (k && k[0] === s.modifiedDate) found[s.path] = k[1];
+            else { missing.push(s.path); stamps[s.path] = s.modifiedDate; }
+          });
+          if (Object.keys(found).length) F.length = Object.assign({}, F.length, found);
+          if (missing.length && window.getDurations) window.getDurations(missing).then(function (r) {
+            if (!r) return;
+            F.length = Object.assign({}, F.length, r);
+            missing.forEach(function (p) { if (r[p]) known[p] = [stamps[p], r[p]]; });
+            try { localStorage.setItem('sx-lengths', JSON.stringify(known)); } catch (e) { /* sem armazenamento */ }
+          });
         } }
       },
       mounted: function () { window.addEventListener('resize', this.fade); this.fade(); },
@@ -773,7 +785,8 @@
         if (this.tab.id !== -1 && (favs || F.fav)) chips.push(chip(t('fav'), favs, F.fav, function () { F.fav = !F.fav; }));
         if (keys || F.key) chips.push(chip(t('key'), keys, F.key, function () { F.key = !F.key; }));
         if (kinds.length) chips = chips.concat(h('span', { class: 'sx-rule', attrs: { 'aria-hidden': 'true' } }), kinds);
-        var empty = !window.sxView(this.tab).sounds.length;
+        /* Para no primeiro que passa no filtro, sem filtrar e agrupar tudo uma segunda vez */
+        var empty = !sounds.some(matching(plain(F.q.trim())));
         return h('div', { class: ['sx-bar', { 'sx-by-type': F.group === 'type' }] }, [
           h('label', { class: 'sx-filter' }, [
             h('i', { class: 'mdi mdi-filter-variant', attrs: { 'aria-hidden': 'true' } }),

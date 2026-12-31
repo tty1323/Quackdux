@@ -9,6 +9,7 @@
 #include <helper/audio/windows/winsound.hpp>
 #include <helper/json/bindings.hpp>
 #include <helper/systeminfo/systeminfo.hpp>
+#include <helper/trayhost/trayhost.hpp>
 #include <helper/version/check.hpp>
 #include <helper/ytdl/youtube-dl.hpp>
 
@@ -94,6 +95,14 @@ namespace Soundux::Objects
     void WebView::show()
     {
         webview->show();
+        //* Progress isn't sent while the window is hidden, so the bars are brought up to date here
+        for (const auto &sound : Globals::gAudio.getPlayingSounds())
+        {
+            if (sound.playbackDevice.isDefault)
+            {
+                onSoundProgressed(sound);
+            }
+        }
     }
 #if defined(__linux__)
     static std::string pactl(std::vector<std::string> arguments)
@@ -255,10 +264,9 @@ namespace Soundux::Objects
         webview->expose(
             Webview::AsyncFunction("startYoutubeDLDownload",
                                    [this](Webview::Promise promise, const std::string &url, const std::string &format,
-                                          const std::string &name, const std::string &start, const std::string &end,
-                                          bool normalize, int volume) {
+                                          const std::string &name, const std::string &start, const std::string &end) {
                                        promise.resolve(
-                                           Globals::gYtdl.download(url, {format, name, start, end, normalize, volume}));
+                                           Globals::gYtdl.download(url, {format, name, start, end}));
             }));
         webview->expose(Webview::AsyncFunction("stopYoutubeDLDownload", [this](Webview::Promise promise) {
             std::thread killDownload([promise, this] {
@@ -400,7 +408,12 @@ namespace Soundux::Objects
     }
     bool WebView::onClose()
     {
-        if (Globals::gSettings.minimizeToTray)
+        bool canHide = Globals::gSettings.minimizeToTray;
+#if defined(__linux__)
+        //* Without a tray to click, a hidden window could not be brought back
+        canHide = canHide && hasTrayHost();
+#endif
+        if (canHide)
         {
             tray->getEntries().at(1)->setText(translations.show);
             webview->hide();
@@ -491,7 +504,7 @@ namespace Soundux::Objects
             }
             else
             {
-                webview->show();
+                show();
                 tray->getEntries().at(1)->setText(translations.hide);
             }
         }));
@@ -555,7 +568,12 @@ namespace Soundux::Objects
     }
     void WebView::onSoundProgressed(const PlayingSound &sound)
     {
-        webview->callFunction<void>(Webview::JavaScriptFunction("window.updateSound", sound));
+        //* Nobody sees the bar of a hidden window. The page only reads these two values
+        if (!webview->isHidden())
+        {
+            webview->callFunction<void>(Webview::JavaScriptFunction(
+                "window.updateSound", nlohmann::json{{"id", sound.id}, {"readInMs", sound.readInMs.load()}}));
+        }
     }
     void WebView::onDownloadProgressed(float progress, const std::string &eta)
     {
@@ -567,8 +585,14 @@ namespace Soundux::Objects
     }
     Settings WebView::changeSettings(Settings newSettings)
     {
+        const auto mute = Globals::gSettings.muteDuringPlayback;
+        const auto tabHotkeys = Globals::gSettings.tabHotkeysOnly;
         auto rtn = Window::changeSettings(newSettings);
-        tray->update();
+        //* Dragging the volume calls this many times a second, the menu only changes with its two checkboxes
+        if (mute != rtn.muteDuringPlayback || tabHotkeys != rtn.tabHotkeysOnly)
+        {
+            tray->update();
+        }
 
         return rtn;
     }

@@ -6,11 +6,12 @@
 #include <filesystem>
 #include <helper/misc/misc.hpp>
 #include <optional>
+#include <set>
+#include <sstream>
 
 namespace Soundux::Objects
 {
-    const std::regex YoutubeDl::urlRegex(
-        R"(https?:\/\/(www\.)?[-a-zA-Z0-9@:%._\+~#=]{1,256}\.[a-zA-Z0-9()]{1,6}\b([-a-zA-Z0-9()@:%_\+.~#?&\/\/=]*))");
+    const std::regex YoutubeDl::urlRegex(R"(https?://\S+)");
 
     /* Perguntar a versão ao yt-dlp leva uns 250 ms: roda em paralelo à abertura, e quem precisar espera */
     void YoutubeDl::setup()
@@ -25,13 +26,10 @@ namespace Soundux::Objects
             return process.get_exit_status() == 0;
         };
 
-        for (const auto *candidate : {"yt-dlp", "youtube-dl"})
+        //* Only yt-dlp: the old youtube-dl does not know the options used here
+        if (works({"/usr/bin/env", "yt-dlp", "--version"}))
         {
-            if (works({"/usr/bin/env", candidate, "--version"}))
-            {
-                binary = candidate;
-                break;
-            }
+            binary = "yt-dlp";
         }
 
         isAvailable = !binary.empty() && works({"/usr/bin/env", "ffmpeg", "-version"});
@@ -65,7 +63,8 @@ namespace Soundux::Objects
             return std::nullopt;
         }
         const auto process = std::make_shared<TinyProcessLib::Process>(
-            std::vector<std::string>{"/usr/bin/env", binary, "--no-playlist", "--no-warnings", "-j", "--", url}, "",
+            std::vector<std::string>{"/usr/bin/env", binary, "--no-playlist", "--playlist-items", "1", "--no-warnings",
+                                     "-j", "--", url}, "",
             [&](const char *data, std::size_t dataLen) { result.append(data, dataLen); });
         processes.emplace(process);
         lock.unlock();
@@ -119,7 +118,7 @@ namespace Soundux::Objects
         Globals::gGui->onError(Enums::ErrorCode::YtdlInformationUnknown);
         return std::nullopt;
     }
-    /* O nome vira parte do caminho e do modelo do yt-dlp: sem barras, sem ponto na frente e com o % dobrado */
+    /* O nome vira o nome do arquivo: sem barras, sem caracteres de controle e sem ponto na frente */
     static std::string cleanName(const std::string &name)
     {
         std::string clean;
@@ -143,15 +142,32 @@ namespace Soundux::Objects
         clean.erase(clean.find_last_not_of(' ') + 1);
         return clean;
     }
+    /* "1:30" vira 90. O ffmpeg recusa "90:00" e "1:75", que a tela aceita, então o trecho vai para ele em segundos */
+    static double toSeconds(const std::string &time)
+    {
+        double total = 0;
+        std::istringstream parts(time);
+        for (std::string part; std::getline(parts, part, ':');)
+        {
+            double value = 0;
+            std::istringstream number(part);
+            number.imbue(std::locale::classic());
+            number >> value;
+            total = total * 60 + value;
+        }
+        return total;
+    }
     /* Um nome escolhido que já existe ganha um número, para não pular o download nem apagar o som antigo */
     static std::string freeName(const std::string &folder, const std::string &name)
     {
         const auto taken = [&](const std::string &candidate) {
-            for (const auto *extension : {".mp3", ".opus", ".m4a", ".ogg", ".wav", ".flac", ".aac", ".mp4", ".webm"})
+            for (const auto *extension :
+                 {".mp3", ".opus", ".m4a", ".ogg", ".oga", ".wav", ".flac", ".aac", ".wma", ".mp4", ".webm", ".mkv"})
             {
                 std::error_code error;
-                if (std::filesystem::exists(std::filesystem::u8path(folder) / std::filesystem::u8path(candidate + extension),
-                                            error))
+                //* symlink_status also sees a link whose target is on a drive that isn't mounted
+                const auto path = std::filesystem::u8path(folder) / std::filesystem::u8path(candidate + extension);
+                if (std::filesystem::exists(std::filesystem::symlink_status(path, error)))
                 {
                     return true;
                 }
@@ -176,11 +192,11 @@ namespace Soundux::Objects
         const auto process = std::make_shared<TinyProcessLib::Process>(
             command, "", [](const char *rawData, std::size_t dataLen) {
                 std::string data(rawData, dataLen);
-                static const std::regex progressRegex(R"(([0-9.,]+)%.*(ETA (.+)))");
+                static const std::regex progressRegex(R"(\[download\]\s+(\d+(?:\.\d+)?)%.*(ETA (.+)))");
 
                 std::smatch match;
                 //* yt-dlp is done downloading and is converting: the UI says so at 100%
-                if (data.find("[ExtractAudio]") != std::string::npos)
+                if (data.find("[ExtractAudio]") != std::string::npos || data.find("[Merger]") != std::string::npos)
                 {
                     Globals::gGui->onDownloadProgressed(100, "");
                     return;
@@ -189,7 +205,7 @@ namespace Soundux::Objects
                 {
                     if (match[1].matched && match[3].matched)
                     {
-                        Globals::gGui->onDownloadProgressed(std::stof(match[1]), match[3]);
+                        Globals::gGui->onDownloadProgressed(static_cast<float>(toSeconds(match[1])), match[3]);
                     }
                 }
             });
@@ -242,19 +258,17 @@ namespace Soundux::Objects
         static const std::regex timeRegex(R"((\d{1,4}:){0,2}\d{1,5}(\.\d+)?)");
         const auto start = std::regex_match(options.start, timeRegex) ? options.start : "";
         const auto end = std::regex_match(options.end, timeRegex) ? options.end : "";
-        const auto mp3 = options.format != "original";
-        const auto normalize = mp3 && options.normalize;
-        const auto volume = std::clamp(options.volume, 100, 300);
+        //* "original" keeps what the site sends, "video" keeps the picture, the others are audio formats
+        static const std::set<std::string> formats = {"original", "opus", "m4a", "flac", "mp3", "video"};
+        const auto format = formats.count(options.format) ? options.format : "original";
+        const auto video = format == "video";
+        const auto target = video || format == "original" ? "" : "." + format;
+        //* With a cut, ffmpeg encodes once from the source instead of converting twice
+        const auto edit = !start.empty() || !end.empty();
 
-        auto name = cleanName(options.name);
-        for (std::size_t i = 0; (i = name.find('%', i)) != std::string::npos; i += 2)
-        {
-            name.insert(i, "%");
-        }
-        if (name.empty())
-        {
-            name = "%(title).140B";
-        }
+        //* A chosen name is only applied at the end: in yt-dlp's -o, "$HOME", "~" and "%" would be expanded
+        const auto chosen = cleanName(options.name);
+        const auto *name = chosen.empty() ? "%(title).140B" : "audio";
 
         /* Baixa numa pasta escondida e só o arquivo pronto vai para a aba: nada é sobrescrito. O corte é feito
            depois, no computador, porque o YouTube derruba o ffmpeg quando ele pede só um pedaço */
@@ -275,16 +289,26 @@ namespace Soundux::Objects
         }
         std::filesystem::create_directory(work, error);
 
-        std::vector<std::string> command{"/usr/bin/env",   binary,
-                                         "--no-playlist",  "--newline",
-                                         "--no-mtime",     "--concurrent-fragments",
-                                         "4",              "--extract-audio",
-                                         "--audio-format", mp3 ? "mp3" : "best"};
-        if (mp3)
+        std::vector<std::string> command{"/usr/bin/env", binary,     "--no-playlist",          "--playlist-items",       "1",
+                                         "--newline",
+                                         "--no-mtime",   "--concurrent-fragments", "4"};
+        if (video)
         {
-            command.insert(command.end(), {"--audio-quality", "0"});
+            //* Up to 1080p, preferring what goes into an mp4 without converting
+            command.insert(command.end(), {"-S", "res:1080,ext:mp4:m4a", "--merge-output-format", "mp4"});
         }
-        command.insert(command.end(), {"-P", work.u8string(), "-o", name + ".%(ext)s", "--", url});
+        else
+        {
+            command.insert(command.end(),
+                           {"--extract-audio", "--audio-format", edit || target.empty() ? "best" : format,
+                            "--audio-quality", "0"});
+            if (format == "m4a" || format == "opus")
+            {
+                //* A source already in this format is copied as it is
+                command.insert(command.end(), {"-f", format == "m4a" ? "ba[ext=m4a]/ba/b" : "ba[acodec=opus]/ba/b"});
+            }
+        }
+        command.insert(command.end(), {"-P", work.u8string(), "-o", std::string(name) + ".%(ext)s", "--", url});
 
         Fancy::fancy.logTime().success() << "Started download of " >> url << std::endl;
         auto success = !error && run(command, ticket);
@@ -292,70 +316,99 @@ namespace Soundux::Objects
         std::filesystem::path file;
         if (success)
         {
+            std::uintmax_t biggest = 0;
             for (std::filesystem::directory_iterator it(work, error), last; !error && it != last; it.increment(error))
             {
-                file = it->path();
+                auto extension = it->path().extension().u8string();
+                std::transform(extension.begin(), extension.end(), extension.begin(),
+                               [](unsigned char c) { return std::tolower(c); });
+                std::error_code ignored;
+                const auto size = it->file_size(ignored);
+                if (!ignored && Audio::isSupported(extension) && size >= biggest)
+                {
+                    biggest = size;
+                    file = it->path();
+                }
             }
             success = !file.empty();
         }
 
-        if (success && (normalize || volume > 100 || !start.empty() || !end.empty()))
+        if (success && !start.empty())
         {
-            const auto result = work / (".pronto" + file.extension().u8string());
-            std::vector<std::string> edit{"/usr/bin/env", "ffmpeg", "-y", "-loglevel", "error"};
+            //* ffmpeg "succeeds" with an empty file when the cut starts after the end
+            const auto length = Audio::getDuration(file.u8string());
+            success = length == 0 || toSeconds(start) * 1000 < static_cast<double>(length);
+        }
+
+        if (success && edit)
+        {
+            const std::string extension = video ? ".mp4" : target.empty() ? file.extension().u8string() : target;
+            const auto result = work / (".pronto" + extension);
+            std::vector<std::string> command{"/usr/bin/env", "ffmpeg", "-y", "-loglevel", "error"};
+            //* The decimal point must not follow the system locale
+            const auto seconds = [](const std::string &time) {
+                std::ostringstream text;
+                text.imbue(std::locale::classic());
+                text << std::fixed << toSeconds(time);
+                return text.str();
+            };
             if (!start.empty())
             {
-                edit.insert(edit.end(), {"-ss", start});
+                command.insert(command.end(), {"-ss", seconds(start)});
             }
             if (!end.empty())
             {
-                edit.insert(edit.end(), {"-to", end});
+                command.insert(command.end(), {"-to", seconds(end)});
             }
-            edit.insert(edit.end(), {"-i", file.u8string()});
-            std::string filters;
-            if (normalize)
+            command.insert(command.end(), {"-i", file.u8string()});
+            if (video)
             {
-                filters = "loudnorm=I=-16:TP=-1.5";
-            }
-            if (volume > 100)
-            {
-                //* The limiter keeps the peaks from distorting, and `level=0` stops it from raising them again
-                filters += (filters.empty() ? "" : ",") + std::string("volume=") + std::to_string(volume) +
-                           "/100,alimiter=limit=0.95:level=0";
-            }
-            edit.emplace_back("-vn");
-            if (filters.empty())
-            {
-                edit.insert(edit.end(), {"-c", "copy"});
+                //* Copying would cut only at keyframes, seconds away from what was asked
+                command.insert(command.end(), {"-c:v", "libx264", "-preset", "veryfast", "-crf", "20", "-c:a", "aac"});
             }
             else
             {
-                edit.insert(edit.end(), {"-af", filters, "-ar", "48000"});
-                if (file.extension() == ".mp3")
+                command.emplace_back("-vn");
+                //* A copied FLAC keeps the old length in its header, encoding it again loses nothing
+                if (extension == file.extension().u8string() && extension != ".flac")
                 {
-                    edit.insert(edit.end(), {"-q:a", "0"});
+                    command.insert(command.end(), {"-c", "copy"});
                 }
-                else
+                else if (extension == ".mp3")
                 {
-                    edit.insert(edit.end(), {"-b:a", "192k"});
+                    command.insert(command.end(), {"-q:a", "0"});
+                }
+                else if (extension != ".flac")
+                {
+                    command.insert(command.end(), {"-b:a", extension == ".opus" ? "160k" : "192k"});
                 }
             }
-            edit.emplace_back(result.u8string());
+            command.emplace_back(result.u8string());
 
             Globals::gGui->onDownloadProgressed(100, "");
-            success = run(edit, ticket);
+            success = run(command, ticket);
             if (success)
             {
-                std::filesystem::rename(result, file, error);
+                const auto edited = work / std::filesystem::u8path(file.stem().u8string() + extension);
+                std::filesystem::remove(file, error);
+                std::filesystem::rename(result, edited, error);
+                file = edited;
                 success = !error;
             }
         }
 
         if (success)
         {
-            const auto title = freeName(currentTab->path, file.stem().u8string());
-            std::filesystem::rename(file, folder / std::filesystem::u8path(title + file.extension().u8string()), error);
+            const auto title = freeName(currentTab->path, chosen.empty() ? file.stem().u8string() : chosen);
+            const auto added = folder / std::filesystem::u8path(title + file.extension().u8string());
+            std::filesystem::rename(file, added, error);
             success = !error;
+            if (success)
+            {
+                //* Opus, m4a and video have to be converted before playing: done now, the first click does not freeze
+                Globals::gGui->onDownloadProgressed(100, "");
+                Audio::getPlayablePath(added.u8string());
+            }
         }
         std::filesystem::remove_all(work, error);
         return success;

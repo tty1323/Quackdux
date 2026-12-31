@@ -15,6 +15,8 @@
 #include <map>
 #include <nfd.hpp>
 #include <optional>
+#include <unordered_map>
+#include <unordered_set>
 
 namespace Soundux::Objects
 {
@@ -86,7 +88,7 @@ namespace Soundux::Objects
         {
             if (!g_unichar_ismark(g_utf8_get_char(c)))
             {
-                plain.append(c, g_utf8_next_char(c));
+                plain.append(c, g_utf8_next_char(c) - c);
             }
         }
 
@@ -144,6 +146,13 @@ namespace Soundux::Objects
         if (std::filesystem::directory_iterator it(path, folderError), end; !folderError)
         {
             std::vector<Sound> rtn;
+            //* Looked up by path: comparing every file with every other one got slow in large tabs
+            std::unordered_set<std::string> seen;
+            std::unordered_map<std::string, const Sound *> previous;
+            for (const auto &sound : tab.sounds)
+            {
+                previous.emplace(sound.path, &sound);
+            }
             for (; !folderError && it != end; it.increment(folderError))
             {
                 const auto &entry = *it;
@@ -190,27 +199,25 @@ namespace Soundux::Objects
                     continue;
                 }
 #endif
-                if (std::any_of(rtn.begin(), rtn.end(), [&](const auto &item) { return item.path == sound.path; }))
-                {
-                    //* A link to a file that is already in the list
-                    continue;
-                }
 #if defined(_WIN32)
                 std::transform(sound.path.begin(), sound.path.end(), sound.path.begin(),
                                [](char c) { return c == '\\' ? '/' : c; });
 #endif
+                if (!seen.insert(sound.path).second)
+                {
+                    //* A link to a file that is already in the list
+                    continue;
+                }
                 sound.name = file.stem().u8string();
 
-                auto oldSound = std::find_if(tab.sounds.begin(), tab.sounds.end(),
-                                             [&sound](const auto &item) { return item.path == sound.path; });
-
-                if (oldSound != tab.sounds.end())
+                if (const auto found = previous.find(sound.path); found != previous.end())
                 {
-                    sound.id = oldSound->id;
-                    sound.hotkeys = oldSound->hotkeys;
-                    sound.isFavorite = oldSound->isFavorite;
-                    sound.localVolume = oldSound->localVolume;
-                    sound.remoteVolume = oldSound->remoteVolume;
+                    const auto &oldSound = *found->second;
+                    sound.id = oldSound.id;
+                    sound.hotkeys = oldSound.hotkeys;
+                    sound.isFavorite = oldSound.isFavorite;
+                    sound.localVolume = oldSound.localVolume;
+                    sound.remoteVolume = oldSound.remoteVolume;
                 }
                 else
                 {

@@ -22,6 +22,8 @@ Webview::Window::Window(std::size_t width, std::size_t height) : BaseWindow("", 
     WebKitUserContentManager *contentManager = webkit_user_content_manager_new();
     webkit_user_content_manager_register_script_message_handler(contentManager, "external");
 
+    //* The UI is a single local page: no browser cache is needed, which saves memory
+    webkit_web_context_set_cache_model(webkit_web_context_get_default(), WEBKIT_CACHE_MODEL_DOCUMENT_VIEWER);
     webview = webkit_web_view_new_with_user_content_manager(contentManager);
     gtk_container_add(reinterpret_cast<GtkContainer *>(scrollView), webview);
 

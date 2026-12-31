@@ -72,6 +72,19 @@ if (WIN32)
     target_compile_definitions(soundux PRIVATE _CRT_SECURE_NO_WARNINGS=1 _SILENCE_ALL_CXX17_DEPRECATION_WARNINGS=1 _UNICODE=1)
 endif()
 
+if (UNIX AND NOT APPLE)
+    #* Debian and Ubuntu only ship the Ayatana tray library. traypp asks for the old name, so point it there
+    pkg_check_modules(OLD_INDICATOR appindicator3-0.1)
+    pkg_check_modules(AYATANA_INDICATOR ayatana-appindicator3-0.1)
+    if (NOT OLD_INDICATOR_FOUND AND AYATANA_INDICATOR_FOUND)
+        file(WRITE ${CMAKE_BINARY_DIR}/compat/libappindicator/app-indicator.h
+            "#include <libayatana-appindicator/app-indicator.h>\n")
+        file(WRITE ${CMAKE_BINARY_DIR}/compat/appindicator3-0.1.pc
+            "Name: appindicator3-0.1\nDescription: Ayatana under the old name\nVersion: 0.1\nRequires: ayatana-appindicator3-0.1\nCflags: -I${CMAKE_BINARY_DIR}/compat\n")
+        set(ENV{PKG_CONFIG_PATH} "${CMAKE_BINARY_DIR}/compat:$ENV{PKG_CONFIG_PATH}")
+    endif()
+endif()
+
 add_subdirectory(src/ui/impl/webview/lib/webviewpp EXCLUDE_FROM_ALL)
 add_subdirectory(lib/nativefiledialog-extended EXCLUDE_FROM_ALL)
 add_subdirectory(lib/tiny-process-library EXCLUDE_FROM_ALL)

@@ -16,8 +16,6 @@ namespace Soundux
         struct DownloadOptions
         {
             std::string format, name, start, end;
-            bool normalize = false;
-            int volume = 100;
         };
 
         class YoutubeDl

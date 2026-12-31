@@ -155,10 +155,13 @@ namespace Soundux::Objects
 
         const auto path = getPlayablePath(sound.path);
         auto *decoder = new ma_decoder;
+        //* Without a seek table, jumping in an mp3 reads it from the start: almost 1 s in a 1 hour file
+        auto decoderConfig = ma_decoder_config_init(ma_format_unknown, 0, 0);
+        decoderConfig.seekPointCount = 2048;
 #if defined(_WIN32)
-        auto res = ma_decoder_init_file_w(widen(sound.path).c_str(), nullptr, decoder);
+        auto res = ma_decoder_init_file_w(widen(sound.path).c_str(), &decoderConfig, decoder);
 #else
-        auto res = ma_decoder_init_file(path.c_str(), nullptr, decoder);
+        auto res = ma_decoder_init_file(path.c_str(), &decoderConfig, decoder);
 #endif
 
         if (res != MA_SUCCESS)
@@ -177,7 +180,7 @@ namespace Soundux::Objects
         ma_decoder_get_length_in_pcm_frames(decoder, &length_in_pcm_frames);
 
         config.dataCallback = data_callback;
-        config.periodSizeInMilliseconds = 100;
+        config.periodSizeInMilliseconds = 50; //* 100 made play, pause and jumps feel late
         config.sampleRate = decoder->outputSampleRate;
         config.playback.format = decoder->outputFormat;
         config.playback.channels = decoder->outputChannels;
@@ -413,7 +416,7 @@ namespace Soundux::Objects
             return;
         }
 
-        if (sound->buffer > (sound->sampleRate / 2))
+        if (sound->buffer >= (sound->sampleRate / 5)) //* time and seek bar move 5 times a second
         {
             sound->readInMs = static_cast<std::uint64_t>(
                 (static_cast<double>(sound->readFrames) / static_cast<double>(sound->length)) *
@@ -426,7 +429,6 @@ namespace Soundux::Objects
     }
     void Audio::onSoundSeeked(PlayingSound *sound, std::uint64_t frame)
     {
-        sound->shouldSeek = false;
         sound->readFrames = frame;
         sound->readInMs = static_cast<std::uint64_t>((static_cast<double>(frame) / static_cast<double>(sound->length)) *
                                                      static_cast<double>(sound->lengthInMs));
@@ -442,13 +444,13 @@ namespace Soundux::Objects
                                            static_cast<double>(sound->length));
             sound->shouldSeek = true;
 
-            auto rtn = *sound;
-            rtn.readFrames = rtn.seekTo;
-            rtn.readInMs =
-                static_cast<std::uint64_t>((static_cast<double>(rtn.seekTo) / static_cast<double>(rtn.length)) *
-                                           static_cast<double>(rtn.lengthInMs));
+            //* Stored on the playing sound too: a paused one would show the old position again when resumed
+            sound->readFrames = sound->seekTo.load();
+            sound->readInMs = static_cast<std::uint64_t>(
+                (static_cast<double>(sound->readFrames) / static_cast<double>(sound->length)) *
+                static_cast<double>(sound->lengthInMs));
 
-            return rtn;
+            return *sound;
         }
 
         Fancy::fancy.logTime().warning() << "Failed to seek sound with id " << soundId << ", sound does not exist"
@@ -469,14 +471,17 @@ namespace Soundux::Objects
             return;
         }
 
+        //* Jump before reading, so the new position is heard in this buffer and not in the next one
+        //* Cleared before reading the target, so a second jump made in the meantime is not lost
+        if (sound->shouldSeek.exchange(false))
+        {
+            const std::uint64_t target = sound->seekTo;
+            ma_decoder_seek_to_pcm_frame(sound->raw.decoder, target);
+            Globals::gAudio.onSoundSeeked(sound, target);
+        }
+
         ma_uint64 readFrames{};
         ma_decoder_read_pcm_frames(sound->raw.decoder, output, frameCount, &readFrames);
-
-        if (sound->shouldSeek)
-        {
-            ma_decoder_seek_to_pcm_frame(sound->raw.decoder, sound->seekTo);
-            Globals::gAudio.onSoundSeeked(sound, sound->seekTo);
-        }
         if (sound->playbackDevice.isDefault && readFrames > 0)
         {
             Globals::gAudio.onSoundProgressed(sound, readFrames);

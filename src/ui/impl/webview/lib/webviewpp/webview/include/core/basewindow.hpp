@@ -109,7 +109,8 @@ namespace Webview
             auto &future = callFunctionInternal(std::forward<JavaScriptFunction>(function));
             auto result = future.getResult();
 
-            return std::async(std::launch::async, [result] {
+            //* A void call has nothing to wait for, so it doesn't get a thread of its own
+            return std::async(std::is_void_v<T> ? std::launch::deferred : std::launch::async, [result] {
                 if constexpr (!std::is_same_v<T, void>)
                 {
                     return result.get().get<T>();

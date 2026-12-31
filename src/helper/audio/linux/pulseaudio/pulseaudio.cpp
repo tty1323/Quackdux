@@ -182,6 +182,7 @@ namespace Soundux::Objects
         {
             PulseApi::mainloop_iterate(mainloop, true, nullptr);
         }
+        PulseApi::operation_unref(operation); //* Each request would stay in memory otherwise
     }
     void PulseAudio::fetchDefaultSource()
     {

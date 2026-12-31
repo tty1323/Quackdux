@@ -232,7 +232,9 @@ namespace Soundux::Objects
             }
             else
             {
-                std::this_thread::sleep_for(10ms);
+                //* Sleeps until X has something to say, waking now and then to see if the app is closing
+                pollfd socket{ConnectionNumber(display), POLLIN, 0};
+                poll(&socket, 1, 200);
             }
         }
     }
