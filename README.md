@@ -46,6 +46,12 @@ This list grows as bugs turn up.
 - Two apps with the same audio stream name may show up as one in the output list (not confirmed yet)
 - With about 1,000 sounds in one tab, the "playing" highlight takes around 0.3 s to appear
 
+## To improve
+
+- Ready-made packages for each distro
+- Say "converting" while a download is being converted or trimmed
+- Check app pass through on a real desktop
+
 ## Install
 
 I will add a version for each distro as soon as possible. For now, you can build it on Arch and on any distro based on it, such as CachyOS, EndeavourOS and Manjaro. It may also work on other distros, but the package names differ and I have not tested it yet.

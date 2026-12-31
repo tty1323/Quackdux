@@ -46,6 +46,12 @@ Esta lista cresce conforme os erros aparecem.
 - Dois apps com o mesmo nome de fluxo de áudio podem aparecer como um só na lista de saída (ainda não confirmei)
 - Com uns 1.000 sons em uma aba, o destaque de "tocando" demora cerca de 0,3 s para aparecer
 
+## O que falta melhorar
+
+- Pacote pronto para cada distro
+- Mostrar "convertendo" enquanto o download é convertido ou cortado
+- Conferir o pass through de apps num computador de verdade
+
 ## Instalar
 
 Vou colocar uma versão para cada distribuição assim que possível. Por enquanto, dá para compilar no Arch e em qualquer distribuição baseada nele, como CachyOS, EndeavourOS e Manjaro. Em outras distribuições também pode funcionar, mas os nomes dos pacotes mudam e eu ainda não testei.
