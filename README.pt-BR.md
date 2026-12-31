@@ -39,6 +39,8 @@ Sou novo em programação e também em vibe coding. Fiz o Quackdux com ajuda de 
 - Adicionar aba, abrir pasta e recarregar ficam num menu só
 - Filtros, contagem e separação por tipo, duração ou letra
 - Download com yt-dlp em áudio original, Opus, M4A, FLAC, MP3 ou vídeo (até 1080p), com nome à sua escolha, inteiro ou só um trecho
+- Cortar o download na ondinha: arraste os dois marcadores, ouça o trecho e baixe só ele. Funciona com vídeo de qualquer duração, menos ao vivo. Nos longos, as setas e Page Up/Page Down movem os marcadores com precisão.
+- Os menus do botão direito também abrem pelo teclado, com a tecla Menu ou Shift+F10
 - Também toca ogg, oga, opus, m4a, aac, wma, mp4, webm e mkv
 
 ## Erros corrigidos
@@ -54,11 +56,15 @@ Esta lista cresce conforme os erros aparecem.
 - Com "silenciar o microfone durante a reprodução" ligado, o microfone continuava mudo depois de pausar um som, ou se você desligasse o PC com um tocando
 - Pausar um som do "ouvir só eu" podia deixar o microfone mudo. Um deles ainda tocando depois que os outros acabavam também.
 - Ligar o "silenciar o microfone durante a reprodução" com tudo pausado já silenciava na hora
+- O Espaço em cima de "Falar por cima" pausava o som em vez de apertar o botão
+- Se você pausasse o som enquanto falava por cima, a faixa continuava dizendo que ele estava tocando
+- O microfone podia ficar mudo se o último som acabasse no mesmo instante de uma pausa ou retomada. Corrigi lendo o código e não consegui reproduzir.
 - Segurar Espaço ficava alternando entre tocar e pausar
 - Abas com uns 1.000 sons travavam na hora de tocar
 
 ### Interface
 
+- O campo de idioma podia ficar em branco. Agora tem a opção Automático.
 - Menus, abas, controles e cliques respondem na hora, sem animação no meio
 - Os ícones aparecem junto com a janela
 - Alguns botões tinham ícone que não combinava
@@ -73,6 +79,7 @@ Esta lista cresce conforme os erros aparecem.
 ### Downloads
 
 - Opus, M4A e vídeo são convertidos logo depois de baixar, então a primeira tocada não trava a janela. Dá pra tocar outros sons enquanto isso, e o Cancelar para a conversão.
+- Um link colado com o mouse, ou com um espaço no fim, deixava o botão Baixar apagado
 - Link de playlist ou canal baixa só o primeiro item (antes baixava tudo para guardar um arquivo)
 - Links com vírgula e outros símbolos são aceitos
 - Título de vídeo diferente podia fechar o app
@@ -95,10 +102,6 @@ Esta lista cresce conforme os erros aparecem.
 
 - Enquanto o "silenciar o microfone durante a reprodução" está silenciando você, o ícone de microfone do sistema pode continuar mostrando que ele está ligado
 - Dois apps com o mesmo nome de fluxo de áudio podem aparecer como um só na lista de saída (ainda não confirmei)
-- Os menus do botão direito não abrem pelo teclado
-- Com um botão da faixa do microfone selecionado, o Espaço pausa o som em vez de apertar o botão. O Enter funciona.
-- Se você estiver falando por cima e pausar o som, a faixa continua dizendo que o áudio continua
-- Se o último som acabar no exato momento em que o microfone está sendo silenciado, ele pode ficar mudo. Vi isso lendo o código, nunca aconteceu nos testes.
 
 ## O que falta melhorar
 
@@ -121,7 +124,7 @@ makepkg -si
 Ou compile na mão:
 
 ```sh
-sudo pacman -S --needed base-devel git cmake ninja gtk3 webkit2gtk-4.1 libappindicator libwnck3 pipewire libpulse libx11 libxi libxtst ffmpeg yt-dlp
+sudo pacman -S --needed base-devel git cmake ninja gtk3 webkit2gtk-4.1 libappindicator libwnck3 pipewire libpulse libx11 libxi libxtst ffmpeg yt-dlp gst-plugins-good gst-libav
 git clone --recursive https://github.com/tty1323/Quackdux
 cd Quackdux
 cmake -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_POLICY_VERSION_MINIMUM=3.5
@@ -132,7 +135,7 @@ sudo cmake --install build
 No Debian e no Ubuntu:
 
 ```sh
-sudo apt install git build-essential cmake pkg-config libgtk-3-dev libwebkit2gtk-4.1-dev libayatana-appindicator3-dev libwnck-3-dev libpipewire-0.3-dev libpulse-dev libx11-dev libxi-dev libxtst-dev ffmpeg yt-dlp
+sudo apt install git build-essential cmake pkg-config libgtk-3-dev libwebkit2gtk-4.1-dev libayatana-appindicator3-dev libwnck-3-dev libpipewire-0.3-dev libpulse-dev libx11-dev libxi-dev libxtst-dev ffmpeg yt-dlp gstreamer1.0-plugins-good gstreamer1.0-libav
 git clone --recursive https://github.com/tty1323/Quackdux
 cd Quackdux
 cmake -B build -DCMAKE_BUILD_TYPE=Release -DCMAKE_POLICY_VERSION_MINIMUM=3.5
@@ -143,7 +146,7 @@ sudo cmake --install build
 No Fedora:
 
 ```sh
-sudo dnf install git gcc-c++ make cmake pkgconf-pkg-config gtk3-devel webkit2gtk4.1-devel libappindicator-gtk3-devel libwnck3-devel pipewire-devel pulseaudio-libs-devel libX11-devel libXi-devel libXtst-devel ffmpeg-free yt-dlp
+sudo dnf install git gcc-c++ make cmake pkgconf-pkg-config gtk3-devel webkit2gtk4.1-devel libappindicator-gtk3-devel libwnck3-devel pipewire-devel pulseaudio-libs-devel libX11-devel libXi-devel libXtst-devel ffmpeg-free yt-dlp gstreamer1-plugins-good gstreamer1-plugin-libav
 git clone --recursive https://github.com/tty1323/Quackdux
 cd Quackdux
 cmake -B build -DCMAKE_BUILD_TYPE=Release -DCMAKE_POLICY_VERSION_MINIMUM=3.5

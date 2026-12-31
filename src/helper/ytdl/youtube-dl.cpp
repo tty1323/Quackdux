@@ -2,9 +2,12 @@
 #include <core/global/globals.hpp>
 #include <algorithm>
 #include <chrono>
+#include <functional>
+#include <vector>
 #include <fancy.hpp>
 #include <glib.h>
 #include <filesystem>
+#include <helper/audio/audio.hpp>
 #include <helper/misc/misc.hpp>
 #include <optional>
 #include <set>
@@ -13,6 +16,18 @@
 namespace Soundux::Objects
 {
     const std::regex YoutubeDl::urlRegex(R"(https?://\S+)");
+
+    //* A link copied from a chat often brings a space along
+    static std::string trimmed(const std::string &text)
+    {
+        const auto from = text.find_first_not_of(" \t\r\n");
+        return from == std::string::npos ? "" : text.substr(from, text.find_last_not_of(" \t\r\n") - from + 1);
+    }
+    //* The audio of the link being trimmed is kept here
+    static std::filesystem::path trimFolder()
+    {
+        return Audio::cachePath("").parent_path() / "trim";
+    }
 
     /* Perguntar a versão ao yt-dlp leva uns 250 ms: roda em paralelo à abertura, e quem precisar espera */
     void YoutubeDl::setup()
@@ -45,8 +60,9 @@ namespace Soundux::Objects
             Fancy::fancy.logTime().warning() << "yt-dlp or ffmpeg is not available!" << std::endl;
         }
     }
-    std::optional<nlohmann::json> YoutubeDl::getInfo(const std::string &url)
+    std::optional<nlohmann::json> YoutubeDl::getInfo(const std::string &link)
     {
+        const auto url = trimmed(link);
         setup();
         if (!isAvailable)
         {
@@ -228,8 +244,9 @@ namespace Soundux::Objects
         finished.notify_all();
         return success;
     }
-    bool YoutubeDl::download(const std::string &url, const DownloadOptions &options)
+    bool YoutubeDl::download(const std::string &link, const DownloadOptions &options)
     {
+        const auto url = trimmed(link);
         setup();
         if (!isAvailable)
         {
@@ -451,6 +468,156 @@ namespace Soundux::Objects
         std::filesystem::remove_all(work, error);
         return success;
     }
+    std::optional<nlohmann::json> YoutubeDl::getWaveform(const std::string &link)
+    {
+        namespace fs = std::filesystem;
+        const auto url = trimmed(link);
+        setup();
+        if (!isAvailable || !std::regex_match(url, urlRegex))
+        {
+            return std::nullopt;
+        }
+
+        //* Stopping the previous one, taking a number and preparing the folder happen in one step
+        const auto folder = trimFolder();
+        std::error_code error;
+        std::uint64_t ticket = 0;
+        {
+            std::lock_guard lock(downloadMutex);
+            dropWaveform();
+            if (closing)
+            {
+                return std::nullopt;
+            }
+            ticket = waveTicket;
+            fs::create_directories(folder, error);
+        }
+        const auto base = std::to_string(ticket);
+
+        //* A cancelled or failed download leaves partial files behind, which can be large
+        const auto failed = [&]() -> std::optional<nlohmann::json> {
+            std::error_code ignored;
+            std::vector<fs::path> leftovers;
+            for (fs::directory_iterator it(folder, ignored), last; !ignored && it != last; it.increment(ignored))
+            {
+                if (it->path().filename().string().rfind(base + ".", 0) == 0)
+                {
+                    leftovers.push_back(it->path());
+                }
+            }
+            for (const auto &leftover : leftovers)
+            {
+                fs::remove(leftover, ignored);
+            }
+            return std::nullopt;
+        };
+
+        const auto exec = [&](const std::vector<std::string> &command,
+                              const std::function<void(const char *, std::size_t)> &output) {
+            std::unique_lock lock(downloadMutex);
+            if (closing || ticket != waveTicket)
+            {
+                return false;
+            }
+            const auto process = std::make_shared<TinyProcessLib::Process>(command, "", output);
+            waveProcess = process;
+            processes.emplace(process);
+            lock.unlock();
+
+            const auto success = process->get_exit_status() == 0;
+
+            lock.lock();
+            if (waveProcess == process)
+            {
+                waveProcess.reset();
+            }
+            processes.erase(process);
+            finished.notify_all();
+            return success && ticket == waveTicket;
+        };
+
+        if (!exec({"/usr/bin/env", binary, "--no-playlist", "--playlist-items", "1", "--no-warnings", "-q",
+                   "--match-filters", "!is_live", "-f", "wa*[abr>=40]/ba/b", "-o",
+                   (folder / (base + ".%(ext)s")).string(), "--", url},
+                  [](const char *, std::size_t) {}))
+        {
+            return failed();
+        }
+
+        fs::path file;
+        for (const auto &entry : fs::directory_iterator(folder, error))
+        {
+            if (entry.path().stem() == base)
+            {
+                file = entry.path();
+            }
+        }
+        if (file.empty())
+        {
+            return failed();
+        }
+
+        //* 8 kHz mono, keeping only the loudest sample of every 50 ms
+        constexpr std::size_t window = 400;
+        std::vector<int> loudest;
+        std::size_t samples = 0;
+        int peak = 0;
+        std::string rest;
+        if (!exec({"/usr/bin/env", "ffmpeg", "-nostdin", "-v", "error", "-i", file.string(), "-vn", "-ac", "1", "-ar",
+                   "8000", "-f", "s16le", "-"},
+                  [&](const char *data, std::size_t length) {
+                      rest.append(data, length);
+                      const auto usable = rest.size() & ~std::size_t(1);
+                      for (std::size_t i = 0; i < usable; i += 2)
+                      {
+                          const auto sample = static_cast<std::int16_t>(static_cast<unsigned char>(rest[i]) |
+                                                                        static_cast<unsigned char>(rest[i + 1]) << 8);
+                          peak = std::max(peak, std::abs(static_cast<int>(sample)));
+                          if (++samples % window == 0)
+                          {
+                              loudest.push_back(peak);
+                              peak = 0;
+                          }
+                      }
+                      rest.erase(0, usable);
+                  }) ||
+            samples == 0)
+        {
+            return failed();
+        }
+        if (samples % window != 0)
+        {
+            loudest.push_back(peak);
+        }
+
+        const auto bars = std::min<std::size_t>(600, loudest.size());
+        const auto top = std::max(1, *std::max_element(loudest.begin(), loudest.end()));
+        std::vector<int> peaks;
+        for (std::size_t i = 0; i < bars; i++)
+        {
+            const auto from = i * loudest.size() / bars;
+            const auto to = (i + 1) * loudest.size() / bars;
+            peaks.push_back(*std::max_element(loudest.begin() + from, loudest.begin() + to) * 100 / top);
+        }
+
+        return nlohmann::json{
+            {"peaks", peaks}, {"length", static_cast<double>(samples) / 8000}, {"file", file.string()}};
+    }
+    void YoutubeDl::dropWaveform()
+    {
+        waveTicket++;
+        if (waveProcess)
+        {
+            waveProcess->kill(true);
+        }
+        std::error_code error;
+        std::filesystem::remove_all(trimFolder(), error);
+    }
+    void YoutubeDl::stopWaveform()
+    {
+        std::lock_guard lock(downloadMutex);
+        dropWaveform();
+    }
     void YoutubeDl::killDownload()
     {
         std::lock_guard lock(downloadMutex);
@@ -470,6 +637,8 @@ namespace Soundux::Objects
             process->kill(true);
         }
         finished.wait_for(lock, std::chrono::seconds(5), [this] { return processes.empty(); });
+        std::error_code error;
+        std::filesystem::remove_all(trimFolder(), error);
     }
     bool YoutubeDl::available()
     {

@@ -2,6 +2,7 @@
 (function () {
   var TXT = {
     pt: {
+      langAuto: 'Automático (sistema)', trimOpen: 'Cortar com a ondinha', trimLoading: 'Baixando o áudio para desenhar a onda…', trimFail: 'Não deu para ler o áudio. Vídeos ao vivo não funcionam.', trimKeys: 'Setas movem 0,5 s (com Shift, 5 s). Page Up e Page Down movem 1 minuto.', mnTalkPause: 'Microfone ligado, o áudio está pausado', trimCancel: 'Cancelar', trimPlay: 'Ouvir o trecho', trimStop: 'Parar', trimAll: 'Usar inteiro', trimFrom: 'Começo do trecho', trimTo: 'Fim do trecho',
       mnNote: "Avisar quando o microfone estiver mudo", mnMuted: "Seu microfone está mudo", mnTalk: "Falar por cima", mnOk: "OK", mnNever: "Não mostrar mais", mnTalking: "Microfone ligado, o áudio continua", mnAgain: "Silenciar de novo", mnBody: "Seu microfone está mudo enquanto o áudio toca.", mnTabs: "Abas",
       lines: 'Linhas entre os sons',
       sideLines: 'Linhas entre os botões',
@@ -17,6 +18,7 @@
       send: 'Enviar som para', nobody: 'Ninguém', nobodyHint: 'Só você ouve', open: 'Microfone aberto', closed: 'Fechado, conecta quando abrir', many: 'Enviar para vários apps', asMic: 'Usado como microfone', apps: 'apps', noApps: 'Abra o microfone num app e ele aparece aqui.',
       myCode: 'GitHub oficial do Quackdux', madeBy: 'Feito por Trent', contact: 'Discord do Trent:', copied2: 'Discord copiado:', basedOn: 'Feito a partir do Soundux, de Curve, D3SOX e colaboradores', origDiscord: 'Discord dos criadores do Soundux', origSite: 'Site do Soundux', origCode: 'Código do Soundux', origSupport: 'Apoiar os criadores do Soundux', license: 'Software livre, licença GPLv3, sem garantia' },
     en: {
+      langAuto: 'Automatic (system)', trimOpen: 'Trim on the waveform', trimLoading: 'Downloading the audio to draw the wave…', trimFail: 'Could not read the audio. Live videos do not work.', trimKeys: 'Arrows move 0.5 s (5 s with Shift). Page Up and Page Down move 1 minute.', mnTalkPause: 'Microphone on, the sound is paused', trimCancel: 'Cancel', trimPlay: 'Play the selection', trimStop: 'Stop', trimAll: 'Use all of it', trimFrom: 'Selection start', trimTo: 'Selection end',
       mnNote: "Warn me when the mic is muted", mnMuted: "Your microphone is muted", mnTalk: "Talk over it", mnOk: "OK", mnNever: "Don't show again", mnTalking: "Microphone on, the sound keeps playing", mnAgain: "Mute again", mnBody: "Your microphone is muted while the sound plays.", mnTabs: "Tabs",
       lines: 'Lines between sounds',
       sideLines: 'Lines between buttons',
@@ -32,6 +34,7 @@
       send: 'Send sound to', nobody: 'Nobody', nobodyHint: 'Only you hear it', open: 'Microphone open', closed: 'Closed, connects when it opens', many: 'Send to several apps', asMic: 'Used as microphone', apps: 'apps', noApps: 'Open the microphone in an app and it shows up here.',
       myCode: 'Official Quackdux GitHub', madeBy: 'Made by Trent', contact: "Trent's Discord:", copied2: 'Discord copied:', basedOn: 'Based on Soundux, by Curve, D3SOX and contributors', origDiscord: "Soundux creators' Discord", origSite: 'Soundux website', origCode: 'Soundux source code', origSupport: 'Support the Soundux creators', license: 'Free software, GPLv3 license, no warranty' },
     es: {
+      langAuto: 'Automático (sistema)', trimOpen: 'Recortar en la onda', trimLoading: 'Descargando el audio para dibujar la onda…', trimFail: 'No se pudo leer el audio. Los directos no funcionan.', trimKeys: 'Las flechas mueven 0,5 s (con Shift, 5 s). Re Pág y Av Pág mueven 1 minuto.', mnTalkPause: 'Micrófono activo, el audio está en pausa', trimCancel: 'Cancelar', trimPlay: 'Escuchar el fragmento', trimStop: 'Parar', trimAll: 'Usar entero', trimFrom: 'Inicio del fragmento', trimTo: 'Fin del fragmento',
       mnNote: "Avisar cuando el micrófono esté silenciado", mnMuted: "Tu micrófono está silenciado", mnTalk: "Hablar encima", mnOk: "OK", mnNever: "No mostrar más", mnTalking: "Micrófono activo, el audio sigue", mnAgain: "Silenciar otra vez", mnBody: "Tu micrófono está silenciado mientras suena el audio.", mnTabs: "Pestañas",
       lines: 'Líneas entre los sonidos',
       sideLines: 'Líneas entre los botones',
@@ -47,6 +50,7 @@
       send: 'Enviar sonido a', nobody: 'Nadie', nobodyHint: 'Solo lo oyes tú', open: 'Micrófono abierto', closed: 'Cerrada, se conecta al abrirse', many: 'Enviar a varias aplicaciones', asMic: 'Usado como micrófono', apps: 'aplicaciones', noApps: 'Abre el micrófono en una aplicación y aparecerá aquí.',
       myCode: 'GitHub oficial de Quackdux', madeBy: 'Hecho por Trent', contact: 'Discord de Trent:', copied2: 'Discord copiado:', basedOn: 'Basado en Soundux, de Curve, D3SOX y colaboradores', origDiscord: 'Discord de los creadores de Soundux', origSite: 'Web de Soundux', origCode: 'Código de Soundux', origSupport: 'Apoyar a los creadores de Soundux', license: 'Software libre, licencia GPLv3, sin garantía' },
     fr: {
+      langAuto: 'Automatique (système)', trimOpen: 'Découper sur la forme d’onde', trimLoading: 'Téléchargement de l’audio pour dessiner l’onde…', trimFail: 'Impossible de lire l’audio. Les directs ne fonctionnent pas.', trimKeys: 'Les flèches déplacent de 0,5 s (5 s avec Maj). Page préc. et Page suiv. déplacent d’1 minute.', mnTalkPause: 'Micro activé, le son est en pause', trimCancel: 'Annuler', trimPlay: 'Écouter l’extrait', trimStop: 'Arrêter', trimAll: 'Tout garder', trimFrom: 'Début de l’extrait', trimTo: 'Fin de l’extrait',
       mnNote: "Me prévenir quand le micro est coupé", mnMuted: "Votre micro est coupé", mnTalk: "Parler par-dessus", mnOk: "OK", mnNever: "Ne plus afficher", mnTalking: "Micro activé, le son continue", mnAgain: "Recouper le micro", mnBody: "Votre micro est coupé pendant la lecture du son.", mnTabs: "Onglets",
       lines: 'Lignes entre les sons',
       sideLines: 'Lignes entre les boutons',
@@ -62,6 +66,7 @@
       send: 'Envoyer le son à', nobody: 'Personne', nobodyHint: "Vous seul l'entendez", open: 'Microphone ouvert', closed: "Fermée, se connecte à l'ouverture", many: 'Envoyer à plusieurs applications', asMic: 'Utilisé comme microphone', apps: 'applications', noApps: 'Ouvrez le microphone dans une application et elle apparaîtra ici.',
       myCode: 'GitHub officiel de Quackdux', madeBy: 'Fait par Trent', contact: 'Discord de Trent :', copied2: 'Discord copié :', basedOn: 'Basé sur Soundux, de Curve, D3SOX et leurs contributeurs', origDiscord: 'Discord des créateurs de Soundux', origSite: 'Site de Soundux', origCode: 'Code de Soundux', origSupport: 'Soutenir les créateurs de Soundux', license: 'Logiciel libre, licence GPLv3, sans garantie' },
     de: {
+      langAuto: 'Automatisch (System)', trimOpen: 'Auf der Wellenform zuschneiden', trimLoading: 'Audio wird für die Wellenform geladen…', trimFail: 'Das Audio konnte nicht gelesen werden. Livestreams gehen nicht.', trimKeys: 'Pfeiltasten verschieben um 0,5 s (mit Umschalt 5 s). Bild auf und Bild ab um 1 Minute.', mnTalkPause: 'Mikrofon an, der Ton ist pausiert', trimCancel: 'Abbrechen', trimPlay: 'Auswahl anhören', trimStop: 'Stopp', trimAll: 'Alles verwenden', trimFrom: 'Anfang der Auswahl', trimTo: 'Ende der Auswahl',
       mnNote: "Warnen, wenn das Mikrofon stumm ist", mnMuted: "Dein Mikrofon ist stumm", mnTalk: "Darüber sprechen", mnOk: "OK", mnNever: "Nicht mehr anzeigen", mnTalking: "Mikrofon an, der Ton läuft weiter", mnAgain: "Wieder stummschalten", mnBody: "Dein Mikrofon ist stumm, während der Ton läuft.", mnTabs: "Tabs",
       lines: 'Linien zwischen den Sounds',
       sideLines: 'Linien zwischen den Knöpfen',
@@ -77,6 +82,7 @@
       send: 'Ton senden an', nobody: 'Niemand', nobodyHint: 'Nur du hörst es', open: 'Mikrofon offen', closed: 'Geschlossen, verbindet beim Öffnen', many: 'An mehrere Apps senden', asMic: 'Als Mikrofon verwendet', apps: 'Apps', noApps: 'Öffne das Mikrofon in einer App, dann erscheint sie hier.',
       myCode: 'Offizielles Quackdux-GitHub', madeBy: 'Von Trent', contact: 'Discord von Trent:', copied2: 'Discord kopiert:', basedOn: 'Basiert auf Soundux von Curve, D3SOX und Mitwirkenden', origDiscord: 'Discord der Soundux-Entwickler', origSite: 'Soundux-Website', origCode: 'Soundux-Quellcode', origSupport: 'Soundux-Entwickler unterstützen', license: 'Freie Software, GPLv3-Lizenz, ohne Garantie' },
     it: {
+      langAuto: 'Automatica (sistema)', trimOpen: 'Taglia sulla forma d’onda', trimLoading: 'Scarico l’audio per disegnare l’onda…', trimFail: 'Impossibile leggere l’audio. Le dirette non funzionano.', trimKeys: 'Le frecce spostano di 0,5 s (con Maiusc 5 s). Pag su e Pag giù di 1 minuto.', mnTalkPause: 'Microfono acceso, l’audio è in pausa', trimCancel: 'Annulla', trimPlay: 'Ascolta il pezzo', trimStop: 'Ferma', trimAll: 'Usa tutto', trimFrom: 'Inizio del pezzo', trimTo: 'Fine del pezzo',
       mnNote: "Avvisami quando il microfono è muto", mnMuted: "Il tuo microfono è muto", mnTalk: "Parla sopra", mnOk: "OK", mnNever: "Non mostrare più", mnTalking: "Microfono acceso, l'audio continua", mnAgain: "Disattiva di nuovo", mnBody: "Il tuo microfono è muto mentre l'audio suona.", mnTabs: "Schede",
       lines: 'Linee tra i suoni',
       sideLines: 'Linee tra i pulsanti',

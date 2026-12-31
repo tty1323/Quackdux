@@ -1405,21 +1405,27 @@ namespace Soundux::Objects
                 Globals::gHotKeys.releaseKeys(Globals::gSettings.pushToTalkKeys);
             }
         }
-        if (!Globals::gSettings.muteDuringPlayback)
+        if (Globals::gSettings.muteDuringPlayback)
         {
-            return;
-        }
 #if defined(__linux__)
-        if (Globals::gAudioBackend && !Globals::gAudioBackend->muteInput(audible && !talkOver))
-        {
-            onError(Enums::ErrorCode::FailedToMute);
-        }
+            if (Globals::gAudioBackend && !Globals::gAudioBackend->muteInput(audible && !talkOver))
+            {
+                onError(Enums::ErrorCode::FailedToMute);
+            }
 #elif defined(_WIN32)
-        if (Globals::gWinSound && Globals::gWinSound->getMic() && !Globals::gWinSound->getMic()->mute(audible && !talkOver))
-        {
-            onError(Enums::ErrorCode::FailedToMute);
-        }
+            if (Globals::gWinSound && Globals::gWinSound->getMic() &&
+                !Globals::gWinSound->getMic()->mute(audible && !talkOver))
+            {
+                onError(Enums::ErrorCode::FailedToMute);
+            }
 #endif
+        }
+        //* The last sound can end between the look above and here, on another thread. The mic would stay muted and
+        //* the push to talk key held, so look again
+        if (audible && Globals::gAudio.getPlayingSounds().empty())
+        {
+            onAllSoundsFinished();
+        }
     }
     void Window::onPauseHotkey()
     {

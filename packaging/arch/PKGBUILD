@@ -8,6 +8,8 @@ arch=('x86_64')
 url="https://github.com/tty1323/Quackdux"
 license=('GPL-3.0-or-later')
 depends=(gtk3 webkit2gtk-4.1 libappindicator libwnck3 pipewire libpulse libx11 libxi libxtst ffmpeg yt-dlp)
+optdepends=('gst-plugins-good: hear the selection when trimming a download'
+            'gst-libav: same, for AAC audio')
 makedepends=(git cmake ninja)
 provides=(quackdux)
 conflicts=(quackdux)

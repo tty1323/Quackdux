@@ -172,7 +172,8 @@
     buttons[1].textContent = t('save');
     input.value = now;
     buttons[0].addEventListener('click', function () { box.close(); });
-    box.addEventListener('close', function () { box.remove(); });
+    var from = document.activeElement;
+    box.addEventListener('close', function () { box.remove(); if (from && from.isConnected) from.focus(); });
     box.addEventListener('submit', function () {
       var name = input.value.trim();
       if (name && name !== now) done(name);
@@ -479,9 +480,58 @@
     });
   };
   /* Eles não pegam o foco, então o Esc do Vuetify não chega neles */
-  document.addEventListener('keydown', function (e) { if (e.key === 'Escape') closeMenus(); }, true);
+  document.addEventListener('keydown', function (e) {
+    if (e.key !== 'Escape') return;
+    /* Visto antes de fechar: fechando, a opção perde o foco */
+    var inside = cameFrom && contextItems().indexOf(document.activeElement) >= 0;
+    closeMenus();
+    if (inside) { swallow(e); setTimeout(goBack); }
+  }, true);
   /* Outro botão direito não fecha o que já está aberto, e eles se empilhavam */
   document.addEventListener('contextmenu', function (e) { if (!e.target.closest('.v-menu__content')) closeMenus(); }, true);
+  /* O mesmo menu pelo teclado: tecla Menu ou Shift+F10 abre, setas andam, Enter escolhe, Esc e Tab voltam */
+  var cameFrom = null;
+  var contextItems = function () {
+    var all = document.querySelectorAll('.v-menu__content.menuable__content__active .v-list');
+    for (var i = 0; i < all.length; i++) {
+      var menu = all[i].__vue__;
+      while (menu && menu.$options.name !== 'v-menu') menu = menu.$parent;
+      if (menu && menu.absolute) return [].slice.call(all[i].querySelectorAll('.v-list-item[tabindex="0"]'));
+    }
+    return [];
+  };
+  var goBack = function () { if (cameFrom && cameFrom.isConnected) cameFrom.focus(); cameFrom = null; };
+  document.addEventListener('keydown', function (e) {
+    if (e.key === 'ContextMenu' || (e.shiftKey && e.key === 'F10')) {
+      var target = e.target.closest && e.target.closest('[id^="sound-"],.v-tab');
+      if (!target) return;
+      swallow(e);
+      /* O WebKit mira o canto de baixo do elemento, que numa linha da lista cai fora dela */
+      var box = target.getBoundingClientRect(), tries = 0;
+      target.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true, button: 2, clientX: box.left + 16, clientY: box.top + box.height / 2 }));
+      cameFrom = e.target;
+      var enter = function () {
+        var first = contextItems()[0];
+        if (first) first.focus();
+        if ((!first || document.activeElement !== first) && tries++ < 30) requestAnimationFrame(enter);
+      };
+      requestAnimationFrame(enter);
+      return;
+    }
+    if (!cameFrom) return;
+    var items = contextItems(), at = items.indexOf(document.activeElement);
+    if (at < 0) return;
+    var to = { ArrowDown: at + 1, ArrowUp: at - 1, Home: 0, End: items.length - 1 }[e.key];
+    if (to !== undefined) { swallow(e); items[(to + items.length) % items.length].focus(); }
+    else if (e.key === 'Tab') { swallow(e); closeMenus(); goBack(); }
+    else if (e.key === 'Enter' || e.key === ' ') {
+      swallow(e);
+      /* Volta antes de escolher: se a opção abrir uma janela, é para cá que o foco retorna */
+      var item = items[at];
+      goBack();
+      item.click();
+    }
+  }, true);
   /* Arrastar o volume manda dezenas de valores por segundo, e cada um regrava a configuração */
   var volume = null, volumeTimer = null;
   window.sxVolume = function (settings) {
@@ -576,7 +626,7 @@
           var playing = this.$store.getters.currentPlayingSounds.filter(function (s) { return !window.sxWasPreview(s.id); });
           if (!playing.length) return 'quiet';
           if (!this.$store.getters.settings.muteDuringPlayback) return 'open';
-          if (MN.talking) return 'talking';
+          if (MN.talking) return playing.some(function (s) { return !s.paused; }) ? 'talking' : 'held';
           return playing.some(function (s) { return !s.paused; }) ? 'muted' : 'open';
         }
       },
@@ -602,12 +652,13 @@
       },
       render: function (h) {
         var button = function (label, main, click) {
-          return h('button', { class: ['sx-chip', { 'sx-active': main }], attrs: { type: 'button' }, on: { click: function (e) { e.currentTarget.blur(); click(); } } }, t(label));
+          /* O espaço aperta o botão em foco, sem chegar no atalho de pausar */
+          return h('button', { class: ['sx-chip', { 'sx-active': main }], attrs: { type: 'button' }, on: { click: function (e) { e.currentTarget.blur(); click(); }, keydown: function (e) { if (e.code === 'Space') e.stopPropagation(); } } }, t(label));
         };
         var bar = function (text, buttons) {
-          return h('div', { class: 'sx-mutebar', attrs: { role: 'status' } }, [h('i', { class: ['mdi', text === 'mnTalking' ? 'mdi-volume-high' : 'mdi-volume-mute'], attrs: { 'aria-hidden': 'true' } }), h('span', t(text))].concat(buttons));
+          return h('div', { class: 'sx-mutebar', attrs: { role: 'status' } }, [h('i', { class: ['mdi', text === 'mnMuted' ? 'mdi-volume-mute' : 'mdi-volume-high'], attrs: { 'aria-hidden': 'true' } }), h('span', t(text))].concat(buttons));
         };
-        if (this.state === 'talking') return bar('mnTalking', [button('mnAgain', true, function () { talk(false); })]);
+        if (this.state === 'talking' || this.state === 'held') return bar(this.state === 'held' ? 'mnTalkPause' : 'mnTalking', [button('mnAgain', true, function () { talk(false); })]);
         if (this.state !== 'muted' || !MN.on || MN.dismissed) return h();
         return bar('mnMuted', [
           button('mnTalk', true, function () { talk(true); }),
@@ -684,8 +735,159 @@
     };
     window.sxDlReset = function () { D.name = D.start = D.end = ''; };
     window.sxDownload = function (url) { return window.startYoutubeDLDownload(url, D.format, D.name.trim(), D.start.trim(), D.end.trim()); };
-    window.sxTime = function (sec) { sec = Math.round(sec || 0); return sec ? ' · ' + Math.floor(sec / 60) + ':' + String(sec % 60).padStart(2, '0') : ''; };
-    Vue.component('SxDlOptions', { render: function (h) {
+    window.sxTime = function (sec) { sec = Math.round(sec || 0); return sec ? ' · ' + time(sec * 1000) : ''; };
+    /* Corte pela ondinha: baixa só o áudio e os dois marcadores preenchem "começa em" e "termina em" */
+    var W = Vue.observable({ url: '', state: 'idle', peaks: [], length: 0, file: '', playing: false });
+    var trimmed = ''; /* link ao qual pertencem os tempos de começo e fim */
+    var clock = function (v) {
+      var tenths = Math.round(v * 10), h = Math.floor(tenths / 36000), m = Math.floor(tenths / 600) % 60, s = (tenths % 600) / 10;
+      return (h ? h + ':' + String(m).padStart(2, '0') : m) + ':' + (s < 10 ? '0' : '') + s;
+    };
+    Vue.component('SxTrim', { props: { url: String, open: Boolean },
+      watch: { url: function () { this.drop(); }, open: function (v) { if (!v) this.release(); } },
+      /* Com a janela escondida na bandeja não há onde apertar parar */
+      mounted: function () { document.addEventListener('visibilitychange', this.hush); },
+      beforeDestroy: function () {
+        document.removeEventListener('visibilitychange', this.hush);
+        this.release();
+        trimmed = '';
+      },
+      /* O botão apertado some quando o estado muda, e o foco do teclado ia junto */
+      beforeUpdate: function () { this.focused = !!this.$el.contains && this.$el.contains(document.activeElement); },
+      updated: function () {
+        if (!this.focused || this.$el.contains(document.activeElement)) return;
+        var next = this.$el.querySelector && this.$el.querySelector('button');
+        if (next) next.focus();
+      },
+      methods: {
+        /* Ao fechar a janela ou trocar o link: para a prévia e o download, e apaga o áudio baixado */
+        release: function () {
+          this.hush();
+          if (this.audio) { this.audio.removeAttribute('src'); this.audio.load(); this.audio = null; }
+          if (W.state === 'idle') return;
+          W.state = 'idle'; W.url = ''; W.file = ''; W.peaks = [];
+          window.stopWaveform();
+        },
+        drop: function () {
+          var url = (this.url || '').trim();
+          /* Só apaga os tempos escolhidos na onda de outro link. O que foi digitado antes de colar fica */
+          if (trimmed && url !== trimmed) { D.start = D.end = ''; trimmed = ''; }
+          if (W.url !== url) this.release();
+        },
+        load: function () {
+          var url = this.url.trim();
+          W.url = url; W.state = 'loading';
+          window.getWaveform(url).then(function (r) {
+            if (W.url !== url || W.state !== 'loading') return;
+            if (!r) { W.state = 'error'; return; }
+            W.peaks = r.peaks; W.length = r.length; W.file = r.file; W.state = 'ready';
+            trimmed = url;
+          }, function () { if (W.url === url) W.state = 'error'; });
+        },
+        span: function () {
+          var a = D.start.trim() && timeOk(D.start) ? secs(D.start) : 0;
+          var b = D.end.trim() && timeOk(D.end) ? secs(D.end) : W.length;
+          a = Math.min(Math.max(a, 0), W.length);
+          return [a, Math.min(Math.max(b, a), W.length)];
+        },
+        move: function (which, at) {
+          var s = this.span(), gap = Math.min(0.5, W.length);
+          this.hush();
+          if (which === 0) { at = Math.max(0, Math.min(at, s[1] - gap)); D.start = at < 0.05 ? '' : clock(at); }
+          else { at = Math.min(W.length, Math.max(at, s[0] + gap)); D.end = at > W.length - 0.05 ? '' : clock(at); }
+        },
+        at: function (e) {
+          var box = this.$refs.wave.getBoundingClientRect();
+          return Math.min(1, Math.max(0, (e.clientX - box.left) / box.width)) * W.length;
+        },
+        down: function (e) {
+          if (e.button) return;
+          var s = this.span(), at = this.at(e);
+          this.drag = Math.abs(at - s[0]) <= Math.abs(at - s[1]) ? 0 : 1;
+          this.$refs.wave.setPointerCapture(e.pointerId);
+          this.move(this.drag, at);
+          e.preventDefault();
+          /* Num vídeo longo o arrasto é grosso: o marcador já fica com o foco para acertar pelas setas */
+          var grip = this.$el.querySelectorAll('.sx-wave-grip')[this.drag];
+          if (grip) grip.focus();
+        },
+        slide: function (e) {
+          if (this.drag == null) return;
+          if (!(e.buttons & 1)) return this.lift();
+          this.move(this.drag, this.at(e));
+        },
+        lift: function () { this.drag = null; },
+        key: function (which, e) {
+          var step = e.shiftKey ? 5 : 0.5, now = this.span()[which];
+          var to = { ArrowLeft: now - step, ArrowDown: now - step, ArrowRight: now + step, ArrowUp: now + step,
+            PageDown: now - 60, PageUp: now + 60, Home: 0, End: W.length }[e.key];
+          /* Esc continua fechando a janela e Tab continua andando */
+          if (to === undefined) return;
+          e.stopPropagation();
+          e.preventDefault();
+          this.move(which, to);
+        },
+        hush: function () {
+          if (this.audio) this.audio.pause();
+          cancelAnimationFrame(this.frame);
+          W.playing = false;
+        },
+        play: function () {
+          if (W.playing) return this.hush();
+          var self = this, s = this.span(), audio = this.audio || (this.audio = new Audio());
+          var src = 'file://' + encodeURI(W.file).replace(/#/g, '%23').replace(/\?/g, '%3F');
+          if (audio.sxFile !== src) audio.sxFile = audio.src = src;
+          /* play() precisa sair de dentro do clique: chamado depois, o WebKit bloqueia */
+          audio.currentTime = s[0];
+          audio.volume = Math.min(1, Math.max(0, this.$store.getters.settings.localVolume / 100));
+          W.playing = true;
+          audio.play().catch(function () { audio.sxFile = ''; self.hush(); });
+          /* Os quadros param com a janela escondida, e a prévia passava do fim */
+          audio.ontimeupdate = function () { if (audio.currentTime >= s[1]) self.hush(); };
+          var tick = function () {
+            if (self.$refs.head) self.$refs.head.style.left = Math.max(s[0], audio.currentTime) / W.length * 100 + '%';
+            if (audio.ended || audio.currentTime >= s[1]) return self.hush();
+            self.frame = requestAnimationFrame(tick);
+          };
+          tick();
+        }
+      },
+      render: function (h) {
+        var self = this, url = (this.url || '').trim();
+        if (!/^https?:\/\/\S+$/.test(url)) return null;
+        var button = function (icon, text, click) {
+          return h('button', { class: 'sx-trim-btn', attrs: { type: 'button' }, on: { click: click } }, [h('i', { class: ['mdi', icon], attrs: { 'aria-hidden': 'true' } }), text]);
+        };
+        if (W.url !== url || W.state === 'idle') return h('div', { class: 'sx-trim' }, [button('mdi-waveform', t('trimOpen'), this.load)]);
+        if (W.state === 'loading') return h('div', { class: 'sx-trim sx-trim-row' }, [h('span', { attrs: { role: 'status' } }, t('trimLoading')), button('mdi-close', t('trimCancel'), this.release)]);
+        if (W.state === 'error') return h('div', { class: 'sx-trim sx-trim-row' }, [h('span', { class: 'sx-trim-bad', attrs: { role: 'alert' } }, t('trimFail')), button('mdi-refresh', t('trimOpen'), this.load)]);
+        var s = this.span(), pct = function (v) { return v / W.length * 100 + '%'; };
+        var d = W.peaks.map(function (p, i) { var y = Math.max(1, p * 0.48); return 'M' + (i + 0.5) + ' ' + (50 - y) + 'V' + (50 + y); }).join('');
+        var handle = function (which) {
+          return h('button', { class: ['sx-wave-grip', which ? 'sx-wave-end' : ''], style: { left: pct(s[which]) },
+            attrs: { type: 'button', role: 'slider', 'aria-label': t(which ? 'trimTo' : 'trimFrom'), 'aria-valuemin': '0', 'aria-valuemax': String(Math.round(W.length)), 'aria-valuenow': String(Math.round(s[which])), 'aria-valuetext': clock(s[which]) },
+            on: { keydown: function (e) { self.key(which, e); } } });
+        };
+        return h('div', { class: 'sx-trim' }, [
+          h('div', { ref: 'wave', class: 'sx-wave', on: { pointerdown: this.down, pointermove: this.slide, pointerup: this.lift, pointercancel: this.lift } }, [
+            h('svg', { attrs: { viewBox: '0 0 ' + W.peaks.length + ' 100', preserveAspectRatio: 'none', 'aria-hidden': 'true' } }, [h('path', { attrs: { d: d } })]),
+            h('div', { class: 'sx-wave-out', style: { left: '0', width: pct(s[0]) } }),
+            h('div', { class: 'sx-wave-out', style: { left: pct(s[1]), right: '0' } }),
+            h('div', { ref: 'head', class: 'sx-wave-head', style: { display: W.playing ? '' : 'none' } }),
+            handle(0), handle(1)
+          ]),
+          h('div', { class: 'sx-trim-row' }, [
+            button(W.playing ? 'mdi-stop' : 'mdi-play', t(W.playing ? 'trimStop' : 'trimPlay'), this.play),
+            h('span', { class: 'sx-trim-time' }, clock(s[0]) + '  →  ' + clock(s[1]) + '  (' + clock(s[1] - s[0]) + ')'),
+            D.start || D.end ? button('mdi-arrow-expand-horizontal', t('trimAll'), function () { self.hush(); D.start = D.end = ''; }) : null
+          ]),
+          /* Acima de 10 minutos o arrasto não chega no segundo certo */
+          W.length > 600 ? h('div', { class: 'sx-trim-row' }, t('trimKeys')) : null
+        ]);
+      }
+    });
+
+    Vue.component('SxDlOptions', { props: { url: String, open: Boolean }, render: function (h) {
       var field = function (key, label, hint, wrong) {
         return h('label', { class: ['sx-dl-field', { 'sx-dl-wrong': wrong }] }, [h('span', t(label)),
           h('input', { attrs: { type: 'text', placeholder: hint, spellcheck: 'false' }, domProps: { value: D[key] }, on: { input: function (e) { D[key] = e.target.value; } } })]);
@@ -693,9 +895,11 @@
       var pick = function (value, label) {
         return h('button', { class: { 'sx-on': D.format === value }, attrs: { type: 'button', 'aria-pressed': String(D.format === value) }, on: { click: function () { D.format = value; keep('sx-dl-format', value); } } }, label);
       };
+      var url = this.url, open = this.open;
       return h('div', { class: 'sx-dl' }, [
         h('div', { class: 'sx-dl-row' }, [h('div', { class: 'sx-dl-format' }, [pick('original', t('dlOriginal')), pick('opus', 'Opus'), pick('m4a', 'M4A'), pick('flac', 'FLAC'), pick('mp3', 'MP3'), pick('video', t('dlVideo'))])]),
-        h('div', { class: 'sx-dl-row' }, [field('name', 'dlName', ''), field('start', 'dlStart', '0:00', !timeOk(D.start)), field('end', 'dlEnd', '0:00', !timeOk(D.end))])
+        h('div', { class: 'sx-dl-row' }, [field('name', 'dlName', ''), field('start', 'dlStart', '0:00', !timeOk(D.start)), field('end', 'dlEnd', '0:00', !timeOk(D.end))]),
+        h('SxTrim', { props: { url: url, open: open } })
       ]);
     } });
 

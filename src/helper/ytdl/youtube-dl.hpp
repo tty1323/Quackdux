@@ -30,6 +30,10 @@ namespace Soundux
             bool closing = false;
             std::uint64_t cancelled = 0;
             std::once_flag checked;
+            //* The waveform for trimming has its own cancel counter, so a download does not clash with it
+            std::shared_ptr<TinyProcessLib::Process> waveProcess;
+            std::uint64_t waveTicket = 0;
+            void dropWaveform(); //* Needs downloadMutex
 
           public:
             void setup();
@@ -40,6 +44,8 @@ namespace Soundux
             bool available();
             bool download(const std::string &, const DownloadOptions &);
             std::optional<nlohmann::json> getInfo(const std::string &);
+            std::optional<nlohmann::json> getWaveform(const std::string &);
+            void stopWaveform();
         };
     } // namespace Objects
 } // namespace Soundux

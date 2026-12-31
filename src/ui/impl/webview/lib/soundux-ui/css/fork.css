@@ -377,6 +377,21 @@
 .sx-dl-field input{height:34px;padding:0 10px;border:1px solid var(--line);border-radius:6px;background:var(--hover);color:var(--text);font-size:1rem}
 .sx-dl-field input:focus{border-color:var(--duck);outline:none}
 .sx-dl-wrong input,.sx-dl-wrong input:focus{border-color:#e5534b}
+.sx-trim{display:flex;flex-direction:column;gap:8px}
+.sx-trim-row{display:flex;flex-direction:row;flex-wrap:wrap;align-items:center;gap:12px;color:var(--soft);font-size:.95rem}
+.sx-trim-btn{display:inline-flex;align-items:center;gap:6px;align-self:flex-start;padding:6px 12px;border:1px solid var(--line);border-radius:8px;color:var(--text);font-size:.95rem}
+.sx-trim-btn:hover{background:var(--hover)}
+.sx-trim-btn:focus-visible{outline:2px solid var(--duck)}
+.sx-trim-bad{color:#e5534b}
+.sx-trim-time{white-space:pre;font-variant-numeric:tabular-nums;color:var(--text)}
+.sx-wave{position:relative;height:84px;margin:0 7px;background:var(--hover);border-radius:6px;cursor:ew-resize;touch-action:none;user-select:none}
+.sx-wave svg{display:block;width:100%;height:100%}
+.sx-wave path{stroke:var(--duck);stroke-width:1px;fill:none;vector-effect:non-scaling-stroke}
+.sx-wave-out{position:absolute;top:0;bottom:0;background:var(--hover);opacity:.82;pointer-events:none}
+.sx-wave-head{position:absolute;top:0;bottom:0;width:2px;margin-left:-1px;background:var(--text);pointer-events:none}
+.sx-wave-grip{position:absolute;top:0;bottom:0;width:14px;margin-left:-7px;cursor:ew-resize}
+.sx-wave-grip::before{content:'';position:absolute;top:0;bottom:0;left:5px;width:4px;border-radius:2px;background:var(--text)}
+.sx-wave-grip:focus-visible::before{background:var(--duck);box-shadow:0 0 0 2px var(--text)}
 /* Resposta na hora: nada espera animação, nem a onda ao clicar */
 .v-application *,.v-application *::before,.v-application *::after{transition:none!important}
 .v-application .v-ripple__container{display:none!important}
