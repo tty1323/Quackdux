@@ -73,6 +73,7 @@ This list grows as bugs turn up.
 
 ## Known issues
 
+- While "mute microphone during playback" is muting you, your desktop's mic icon may still show the microphone as on
 - Two apps with the same audio stream name may show up as one in the output list (not confirmed yet)
 
 ## To improve

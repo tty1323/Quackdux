@@ -73,6 +73,7 @@ Esta lista cresce conforme os erros aparecem.
 
 ## Problemas conhecidos
 
+- Enquanto o "silenciar o microfone durante a reprodução" está silenciando você, o ícone de microfone do sistema pode continuar mostrando que ele está ligado
 - Dois apps com o mesmo nome de fluxo de áudio podem aparecer como um só na lista de saída (ainda não confirmei)
 
 ## O que falta melhorar
