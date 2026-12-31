@@ -9,6 +9,10 @@ Made by [Trent](https://github.com/tty1323).
 
 Quackdux is a modified version of [Soundux](https://github.com/Soundux/Soundux), which was created by Curve, D3SOX and [other people](https://github.com/Soundux/Soundux/graphs/contributors). I started changing it in December 2026. The original authors are not affiliated with this version and don't support it.
 
+## Download
+
+Ready packages for Arch (and CachyOS, EndeavourOS, Manjaro), Debian 13, Ubuntu 24.04 and Fedora are on the [releases page](https://github.com/tty1323/Quackdux/releases/latest), with the command to install each one.
+
 ## Screenshots
 
 A sound playing into a game, with the bar that says your mic is muted:
@@ -53,6 +57,7 @@ This list grows as bugs turn up.
 - Play, pause and jumps are heard sooner
 - If you jump while paused, it resumes from the new point
 - Very short sounds don't get stuck as "playing" anymore
+- The log warned that PipeWire 1.x was too old
 - With "mute microphone during playback" on, the mic stayed muted after you paused a sound, or if you shut the PC down while one was playing
 - Pausing a "play only for me" sound could mute your mic. So could one still playing after the other sounds ended.
 - Turning on "mute microphone during playback" with everything paused muted the mic right away
@@ -101,17 +106,17 @@ This list grows as bugs turn up.
 ## Known issues
 
 - While "mute microphone during playback" is muting you, your desktop's mic icon may still show the microphone as on
+- Without PipeWire or PulseAudio running, the window never opens
 - Two apps with the same audio stream name may show up as one in the output list (not confirmed yet)
 
 ## To improve
 
-- Ready-made packages for other distros
 - Check app pass through on a real desktop
 - Run it on GNOME, KDE and XFCE: tray icon, hotkeys, sending sound to another app and the downloader
 
 ## Install
 
-I will add a package for each distro as soon as possible. The package below is for Arch and distros based on it, such as CachyOS, EndeavourOS and Manjaro. On Debian 13, Ubuntu 24.04 and Fedora I have checked that it compiles, but I have not run it there yet.
+You only need this to build it yourself. On Debian 13, Ubuntu 24.04 and Fedora I have installed the ready package on a clean system and opened it on a virtual screen, but I have not used it day to day there.
 
 On Arch and derivatives, you can build a package and install it with pacman:
 

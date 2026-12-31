@@ -9,6 +9,10 @@ Feito por [Trent](https://github.com/tty1323).
 
 O Quackdux é uma versão modificada do [Soundux](https://github.com/Soundux/Soundux), que foi criado por Curve, D3SOX e [outras pessoas](https://github.com/Soundux/Soundux/graphs/contributors). Comecei a mexer nele em dezembro de 2026. Os autores originais não têm ligação com esta versão e não dão suporte a ela.
 
+## Baixar
+
+Tem pacote pronto para Arch (e CachyOS, EndeavourOS, Manjaro), Debian 13, Ubuntu 24.04 e Fedora na [página de releases](https://github.com/tty1323/Quackdux/releases/latest), com o comando para instalar cada um.
+
 ## Prévias
 
 Um som tocando pra dentro de um jogo, com o aviso de que o seu microfone está mudo:
@@ -53,6 +57,7 @@ Esta lista cresce conforme os erros aparecem.
 - Tocar, pausar e pular são ouvidos mais rápido
 - Se você pular com o som pausado, ele continua do ponto novo
 - Som muito curto não fica mais preso como "tocando"
+- O log avisava que o PipeWire 1.x era antigo demais
 - Com "silenciar o microfone durante a reprodução" ligado, o microfone continuava mudo depois de pausar um som, ou se você desligasse o PC com um tocando
 - Pausar um som do "ouvir só eu" podia deixar o microfone mudo. Um deles ainda tocando depois que os outros acabavam também.
 - Ligar o "silenciar o microfone durante a reprodução" com tudo pausado já silenciava na hora
@@ -101,17 +106,17 @@ Esta lista cresce conforme os erros aparecem.
 ## Problemas conhecidos
 
 - Enquanto o "silenciar o microfone durante a reprodução" está silenciando você, o ícone de microfone do sistema pode continuar mostrando que ele está ligado
+- Sem o PipeWire ou o PulseAudio rodando, a janela nunca abre
 - Dois apps com o mesmo nome de fluxo de áudio podem aparecer como um só na lista de saída (ainda não confirmei)
 
 ## O que falta melhorar
 
-- Pacote pronto para as outras distros
 - Conferir o pass through de apps num computador de verdade
 - Testar no GNOME, KDE e XFCE: ícone da bandeja, atalhos, mandar som para outro app e o baixador
 
 ## Instalar
 
-Vou colocar um pacote para cada distribuição assim que possível. O pacote abaixo é para o Arch e distribuições baseadas nele, como CachyOS, EndeavourOS e Manjaro. No Debian 13, Ubuntu 24.04 e Fedora eu conferi que compila, mas ainda não abri o app neles.
+Isto é só para quem quer compilar. No Debian 13, Ubuntu 24.04 e Fedora eu instalei o pacote pronto num sistema zerado e abri numa tela virtual, mas ainda não usei no dia a dia neles.
 
 No Arch e derivados, dá para montar um pacote e instalar pelo pacman:
 

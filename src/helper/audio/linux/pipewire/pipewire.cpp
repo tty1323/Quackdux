@@ -5,6 +5,7 @@
 #include <algorithm>
 #include <cerrno>
 #include <chrono>
+#include <cstdio>
 #include <core/global/globals.hpp>
 #include <memory>
 #include <nlohmann/json.hpp>
@@ -147,12 +148,11 @@ namespace Soundux::Objects
             Fancy::fancy.logTime().message()
                 << "Connected to PipeWire (" << info->name << ") on version " << info->version << std::endl;
 
-            std::string formattedVersion(info->version);
-            formattedVersion.erase(std::remove(formattedVersion.begin(), formattedVersion.end(), '.'),
-                                   formattedVersion.end());
-
-            version = std::stoi(formattedVersion);
-            if (version < 326)
+            //* Comparing the digits glued together would read 1.4.2 as older than 0.3.26
+            int major = 0, minor = 0, patch = 0;
+            std::sscanf(info->version, "%d.%d.%d", &major, &minor, &patch);
+            version = major * 1000000 + minor * 1000 + patch;
+            if (version < 3026)
             {
                 Fancy::fancy.logTime().warning() << "Your PipeWire version is below the minimum required (0.3.26), "
                                                     "you may experience bugs or crashes"
