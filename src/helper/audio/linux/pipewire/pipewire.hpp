@@ -34,18 +34,19 @@ namespace Soundux
 
         struct Port
         {
-            std::uint32_t id;
+            std::uint32_t id = 0;
             std::string portAlias;
-            spa_direction direction;
+            //* Empty until PipeWire describes the port, so it matches neither input nor output before that
+            std::optional<spa_direction> direction;
             Side side = Side::UNDEFINED;
             std::uint32_t parentNode = 0;
         };
 
         struct Node
         {
-            std::uint32_t id;
+            std::uint32_t id = 0;
             std::string name;
-            std::uint32_t pid;
+            std::uint32_t pid = 0;
             std::string rawName;
             bool isMonitor = false;
             std::string applicationBinary;

@@ -7,11 +7,11 @@
 
 Feito por [Trent](https://github.com/tty1323).
 
-O Quackdux é uma versão modificada do [Soundux](https://github.com/Soundux/Soundux), que foi criado por Curve, D3SOX e [outras pessoas](https://github.com/Soundux/Soundux/graphs/contributors). Quem mexe nele desde dezembro de 2026 sou eu, [Trento](https://github.com/tty1323). Eles não têm ligação com esta versão e não dão suporte a ela.
+O Quackdux é uma versão modificada do [Soundux](https://github.com/Soundux/Soundux), que foi criado por Curve, D3SOX e [outras pessoas](https://github.com/Soundux/Soundux/graphs/contributors). Comecei a mexer nele em dezembro de 2026. Os autores originais não têm ligação com esta versão e não dão suporte a ela.
 
 ## Achou um erro?
 
-Sou novo em programação e também em vibe coding. Fiz o Quackdux com ajuda de IA (Claude Code), então você pode achar alguns erros. Sempre que achar um, coloque nas [Issues](https://github.com/tty1323/quackdux/issues) aqui do GitHub, contando o que você fez, o que aconteceu e qual distribuição você usa. Até agora só testei no CachyOS com niri.
+Sou novo em programação e também em vibe coding. Fiz o Quackdux com ajuda de IA (Claude Code), então você pode achar alguns erros. Sempre que achar um, coloque nas [Issues](https://github.com/tty1323/Quackdux/issues) aqui do GitHub, contando o que você fez, o que aconteceu e qual distribuição você usa. Até agora só testei no CachyOS com niri.
 
 ## O que mudou em relação ao Soundux
 
@@ -29,33 +29,46 @@ Sou novo em programação e também em vibe coding. Fiz o Quackdux com ajuda de 
 
 Esta lista cresce conforme os erros aparecem.
 
-- A busca rola até o som encontrado
-- Ligar os dois volumes copia o controle que você mexeu por último
-- Som apagado não aparece mais na busca
+### Tocar
+
+- Pular dentro de um mp3 longo é na hora. Num arquivo de uma hora levava quase um segundo.
+- Tocar, pausar e pular são ouvidos mais rápido
+- Se você pular com o som pausado, ele continua do ponto novo
+- Som muito curto não fica mais preso como "tocando"
+- Segurar Espaço ficava alternando entre tocar e pausar
+- Abas com uns 1.000 sons travavam na hora de tocar
+
+### Interface
+
+- Menus, abas, controles e cliques respondem na hora, sem animação no meio
+- Os ícones aparecem junto com a janela
+- Alguns botões tinham ícone que não combinava
+- Miniatura de vídeo aparecia como um quadrado cinza
+- A busca rola até o som encontrado, e som apagado some dela
 - Os menus Ordenar e Modo playlist continuam com a opção marcada
-- Repassar o mesmo app duas vezes não cria uma segunda linha
-- As setas não trocam de aba com um menu aberto
-- Abas e favoritos são salvos na hora, e não só quando você fecha o app
-- Pasta ausente ou sem permissão não apaga mais os atalhos e favoritos dela
-- Baixar algo que já está na aba cria uma cópia numerada, em vez de não fazer nada
-- A resposta atrasada de um link antigo não troca mais a prévia do link novo
-- Miniaturas de vídeo que apareciam como um quadrado cinza agora carregam
-- Ícones e botões respondem na hora, sem aparecer aos poucos em 0,3 s
-- Alguns ícones que não combinavam com o botão foram trocados
-- Tocar um som não trava mais em abas com uns 1.000 sons
-- Link de playlist ou canal agora baixa só o primeiro item, em vez de baixar tudo para guardar um arquivo
-- Links com vírgula e outros símbolos não são mais recusados
-- Títulos de vídeo incomuns não podem mais fechar o app na leitura do progresso
-- Um início depois do fim não adiciona mais um som vazio
-- Pular para outro ponto de um mp3 longo agora é na hora (levava quase um segundo num arquivo de uma hora)
-- Tocar, pausar e pular respondem mais rápido
-- Pular com o som pausado não volta mais para o ponto antigo quando você retoma
-- Um som muito curto não fica mais marcado como tocando
-- Segurar Espaço não fica mais alternando entre tocar e pausar
-- A primeira vez que toca um Opus, M4A ou vídeo baixado não trava mais a janela
-- Em um ambiente sem bandeja, fechar o app com "minimizar para a bandeja" não deixa mais ele escondido sem como voltar
-- Menus, abas, controles e cliques não esperam mais animação, e os ícones aparecem junto com a janela
-- Compila no Debian e no Ubuntu, que só têm a biblioteca de bandeja nova. O Ubuntu também recusava uma linha que eu tinha escrito
+- As setas trocavam de aba com um menu aberto
+- Ligar os dois volumes copia o controle que você mexeu por último
+
+### Downloads
+
+- Opus, M4A e vídeo são convertidos logo depois de baixar, então a primeira tocada não trava a janela. Dá pra tocar outros sons enquanto isso, e o Cancelar para a conversão.
+- Link de playlist ou canal baixa só o primeiro item (antes baixava tudo para guardar um arquivo)
+- Links com vírgula e outros símbolos são aceitos
+- Título de vídeo diferente podia fechar o app
+- Um início depois do fim adicionava um som vazio
+- Baixar algo que você já tem cria uma cópia numerada
+- A resposta atrasada de um link antigo podia trocar a prévia do link novo
+- Vídeos .mov, .flv e parecidos são salvos como .mp4. Antes o download falhava.
+- Cortar vídeo funciona com o ffmpeg do Fedora, que não tem o libx264
+
+### Abas, microfone e outros ambientes
+
+- Abas e favoritos são salvos na hora, então não se perdem se o app fechar errado
+- Pasta ausente ou sem permissão mantém os atalhos e favoritos dela
+- Repassar o mesmo app duas vezes criava uma segunda linha
+- A ligação com o microfone podia ler uma porta de áudio antes de o PipeWire descrever ela
+- Sem bandeja (o GNOME puro, por exemplo), fechar ou abrir escondido deixava o app sem como voltar
+- Compila no Debian e no Ubuntu, que só têm a biblioteca de bandeja nova. O compilador do Ubuntu também recusava uma linha que eu tinha escrito.
 
 ## Problemas conhecidos
 
@@ -74,8 +87,8 @@ Vou colocar um pacote para cada distribuição assim que possível. O pacote aba
 No Arch e derivados, dá para montar um pacote e instalar pelo pacman:
 
 ```sh
-git clone https://github.com/tty1323/quackdux
-cd quackdux/packaging/arch
+git clone https://github.com/tty1323/Quackdux
+cd Quackdux/packaging/arch
 makepkg -si
 ```
 
@@ -83,8 +96,8 @@ Ou compile na mão:
 
 ```sh
 sudo pacman -S --needed base-devel git cmake ninja gtk3 webkit2gtk-4.1 libappindicator libwnck3 pipewire libpulse libx11 libxi libxtst ffmpeg yt-dlp
-git clone --recursive https://github.com/tty1323/quackdux
-cd quackdux
+git clone --recursive https://github.com/tty1323/Quackdux
+cd Quackdux
 cmake -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_POLICY_VERSION_MINIMUM=3.5
 cmake --build build
 sudo cmake --install build
@@ -94,8 +107,8 @@ No Debian e no Ubuntu:
 
 ```sh
 sudo apt install git build-essential cmake pkg-config libgtk-3-dev libwebkit2gtk-4.1-dev libayatana-appindicator3-dev libwnck-3-dev libpipewire-0.3-dev libpulse-dev libx11-dev libxi-dev libxtst-dev ffmpeg yt-dlp
-git clone --recursive https://github.com/tty1323/quackdux
-cd quackdux
+git clone --recursive https://github.com/tty1323/Quackdux
+cd Quackdux
 cmake -B build -DCMAKE_BUILD_TYPE=Release -DCMAKE_POLICY_VERSION_MINIMUM=3.5
 cmake --build build -j
 sudo cmake --install build
@@ -105,8 +118,8 @@ No Fedora:
 
 ```sh
 sudo dnf install git gcc-c++ make cmake pkgconf-pkg-config gtk3-devel webkit2gtk4.1-devel libappindicator-gtk3-devel libwnck3-devel pipewire-devel pulseaudio-libs-devel libX11-devel libXi-devel libXtst-devel ffmpeg-free yt-dlp
-git clone --recursive https://github.com/tty1323/quackdux
-cd quackdux
+git clone --recursive https://github.com/tty1323/Quackdux
+cd Quackdux
 cmake -B build -DCMAKE_BUILD_TYPE=Release -DCMAKE_POLICY_VERSION_MINIMUM=3.5
 cmake --build build -j
 sudo cmake --install build

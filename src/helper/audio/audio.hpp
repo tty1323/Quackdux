@@ -2,6 +2,7 @@
 #include <atomic>
 #include <core/objects/objects.hpp>
 #include <cstdint>
+#include <filesystem>
 #include <map>
 #include <memory>
 #include <miniaudio.h>
@@ -9,6 +10,7 @@
 #include <optional>
 #include <string>
 #include <var_guard.hpp>
+#include <vector>
 
 namespace Soundux
 {
@@ -66,6 +68,9 @@ namespace Soundux
             static bool isSupported(const std::string &extension);
             static std::uint64_t getDuration(const std::string &path);
             static std::string getPlayablePath(const std::string &path);
+            static bool needsConversion(const std::string &path);
+            static std::filesystem::path cachePath(const std::string &path);
+            static std::vector<std::string> conversionCommand(const std::string &input, const std::string &output);
             std::optional<PlayingSound> pause(const std::uint32_t &);
             std::optional<PlayingSound> resume(const std::uint32_t &);
             std::optional<PlayingSound> repeat(const std::uint32_t &, bool);

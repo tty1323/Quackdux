@@ -7,11 +7,11 @@
 
 Made by [Trent](https://github.com/tty1323).
 
-Quackdux is a modified version of [Soundux](https://github.com/Soundux/Soundux), which was created by Curve, D3SOX and [other people](https://github.com/Soundux/Soundux/graphs/contributors). I'm [Trento](https://github.com/tty1323), and I started changing it in December 2026. They are not affiliated with this version and don't support it.
+Quackdux is a modified version of [Soundux](https://github.com/Soundux/Soundux), which was created by Curve, D3SOX and [other people](https://github.com/Soundux/Soundux/graphs/contributors). I started changing it in December 2026. The original authors are not affiliated with this version and don't support it.
 
 ## Found a bug?
 
-I'm new to programming (and to vibe coding too, lol). I made Quackdux with help from AI (Claude Code), so you may run into some bugs. Whenever you do, please report it in the [Issues](https://github.com/tty1323/quackdux/issues) here on GitHub, saying what you did, what happened and which distro you use. So far I have only tested it on CachyOS with niri.
+I'm new to programming (and to vibe coding too, lol). I made Quackdux with help from AI (Claude Code), so you may run into some bugs. Whenever you do, please report it in the [Issues](https://github.com/tty1323/Quackdux/issues) here on GitHub, saying what you did, what happened and which distro you use. So far I have only tested it on CachyOS with niri.
 
 ## What changed compared to Soundux
 
@@ -29,33 +29,46 @@ I'm new to programming (and to vibe coding too, lol). I made Quackdux with help 
 
 This list grows as bugs turn up.
 
-- Search scrolls to the sound it found
-- Linking the two volumes copies the slider you moved last
-- Deleted sounds no longer show up in search
+### Playing
+
+- Jumping inside a long mp3 is instant. In a one hour file it used to take almost a second.
+- Play, pause and jumps are heard sooner
+- If you jump while paused, it resumes from the new point
+- Very short sounds don't get stuck as "playing" anymore
+- Holding Space used to flip between play and pause over and over
+- Tabs with around 1,000 sounds used to lag when you played something
+
+### Interface
+
+- Menus, tabs, sliders and clicks respond right away, with no animation in between
+- The icons show up together with the window
+- Some buttons had icons that didn't match them
+- Video thumbnails showed up as a gray box
+- Search scrolls to the sound it found, and deleted sounds are gone from it
 - The Sort and Playlist mode menus keep their selection
-- Passing the same app through twice no longer adds a second row
-- Arrow keys no longer switch tabs while a menu is open
-- Tabs and favorites are saved right away, not only when you close the app
-- A folder that is missing or unreadable no longer erases its hotkeys and favorites
-- Downloading something that is already in the tab adds a numbered copy instead of doing nothing
-- A late answer about an old link no longer replaces the preview of the new one
-- Video thumbnails that showed up as a gray placeholder now load
-- Icons and buttons react right away instead of fading in over 0.3 s
-- A few icons that did not match their button were replaced
-- Playing a sound no longer lags in tabs with around 1,000 sounds
-- A playlist or channel link now downloads only its first item, instead of downloading everything to keep one file
-- Links with commas and other symbols are no longer rejected
-- Unusual video titles can no longer crash the app while the progress is read
-- A start time past the end no longer adds an empty sound
-- Jumping to another point of a long mp3 is now instant (it took almost a second in a one hour file)
-- Play, pause and jumps respond sooner
-- A jump made while paused no longer goes back to the old position when you resume
-- A very short sound can no longer stay marked as playing
-- Holding Space no longer flips between play and pause
-- The first play of a downloaded Opus, M4A or video file no longer freezes the window
-- Closing to the tray on a desktop with no tray no longer leaves the app hidden with no way to get it back
-- Menus, tabs, sliders and clicks no longer wait for an animation, and the icons show up together with the window
-- It builds on Debian and Ubuntu, which only have the newer tray library. Ubuntu also rejected one line I had written
+- Arrow keys switched tabs while a menu was open
+- Linking the two volumes copies the slider you moved last
+
+### Downloads
+
+- Opus, M4A and video are converted as soon as they download, so the first play doesn't freeze the window. You can play other sounds meanwhile, and Cancel stops it.
+- A playlist or channel link downloads only its first item (it used to download everything and keep one file)
+- Links with commas and other symbols are accepted
+- Unusual video titles could crash the app
+- A start time past the end added an empty sound
+- Downloading something you already have adds a numbered copy
+- A late answer about an old link could replace the preview of the new one
+- .mov, .flv and similar videos are saved as .mp4. Before, the download failed.
+- Trimming a video works with Fedora's ffmpeg, which has no libx264
+
+### Tabs, mic and other desktops
+
+- Tabs and favorites are saved right away, so you don't lose them if the app closes badly
+- A missing or unreadable folder keeps its hotkeys and favorites
+- Passing the same app through twice added a second row
+- The mic connection could read an audio port before PipeWire had described it
+- Without a tray (stock GNOME, for example), closing or starting hidden left the app with no way to get it back
+- It builds on Debian and Ubuntu, which only ship the newer tray library. Ubuntu's compiler also rejected a line I had written.
 
 ## Known issues
 
@@ -74,8 +87,8 @@ I will add a package for each distro as soon as possible. The package below is f
 On Arch and derivatives, you can build a package and install it with pacman:
 
 ```sh
-git clone https://github.com/tty1323/quackdux
-cd quackdux/packaging/arch
+git clone https://github.com/tty1323/Quackdux
+cd Quackdux/packaging/arch
 makepkg -si
 ```
 
@@ -83,8 +96,8 @@ Or build it by hand:
 
 ```sh
 sudo pacman -S --needed base-devel git cmake ninja gtk3 webkit2gtk-4.1 libappindicator libwnck3 pipewire libpulse libx11 libxi libxtst ffmpeg yt-dlp
-git clone --recursive https://github.com/tty1323/quackdux
-cd quackdux
+git clone --recursive https://github.com/tty1323/Quackdux
+cd Quackdux
 cmake -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_POLICY_VERSION_MINIMUM=3.5
 cmake --build build
 sudo cmake --install build
@@ -94,8 +107,8 @@ On Debian and Ubuntu:
 
 ```sh
 sudo apt install git build-essential cmake pkg-config libgtk-3-dev libwebkit2gtk-4.1-dev libayatana-appindicator3-dev libwnck-3-dev libpipewire-0.3-dev libpulse-dev libx11-dev libxi-dev libxtst-dev ffmpeg yt-dlp
-git clone --recursive https://github.com/tty1323/quackdux
-cd quackdux
+git clone --recursive https://github.com/tty1323/Quackdux
+cd Quackdux
 cmake -B build -DCMAKE_BUILD_TYPE=Release -DCMAKE_POLICY_VERSION_MINIMUM=3.5
 cmake --build build -j
 sudo cmake --install build
@@ -105,8 +118,8 @@ On Fedora:
 
 ```sh
 sudo dnf install git gcc-c++ make cmake pkgconf-pkg-config gtk3-devel webkit2gtk4.1-devel libappindicator-gtk3-devel libwnck3-devel pipewire-devel pulseaudio-libs-devel libX11-devel libXi-devel libXtst-devel ffmpeg-free yt-dlp
-git clone --recursive https://github.com/tty1323/quackdux
-cd quackdux
+git clone --recursive https://github.com/tty1323/Quackdux
+cd Quackdux
 cmake -B build -DCMAKE_BUILD_TYPE=Release -DCMAKE_POLICY_VERSION_MINIMUM=3.5
 cmake --build build -j
 sudo cmake --install build

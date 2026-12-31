@@ -1,4 +1,7 @@
+#include <chrono>
 #include <future>
+#include <helper/trayhost/trayhost.hpp>
+#include <thread>
 #include <backward.hpp>
 #include <core/enums/enums.hpp>
 #include <core/global/globals.hpp>
@@ -119,7 +122,17 @@ int main(int argc, char **arguments)
     gGui = std::make_unique<Soundux::Objects::WebView>();
     gGui->setup();
 
-    if (std::find(args.begin(), args.end(), "--hidden") == args.end())
+    auto hidden = std::find(args.begin(), args.end(), "--hidden") != args.end();
+#if defined(__linux__)
+    //* At login the bar may start after us, so wait a little. With no tray at all the window has to show
+    for (int tries = 0; hidden && !Soundux::hasTrayHost(); tries++)
+    {
+        hidden = tries < 20;
+        std::this_thread::sleep_for(std::chrono::milliseconds(250));
+    }
+#endif
+
+    if (!hidden)
     {
         gGui->show();
     }

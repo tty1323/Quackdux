@@ -86,20 +86,15 @@ namespace Soundux::Objects
         stream >> seconds;
         return seconds > 0 ? static_cast<std::uint64_t>(seconds * 1000) : 0;
     }
-    std::string Audio::getPlayablePath(const std::string &path)
+    bool Audio::needsConversion(const std::string &path)
     {
-        //* miniaudio only decodes mp3, wav and flac. Everything else is converted once by ffmpeg and then cached.
-        namespace fs = std::filesystem;
-
-        auto extension = fs::path(path).extension().string();
+        auto extension = std::filesystem::path(path).extension().string();
         std::transform(extension.begin(), extension.end(), extension.begin(), [](char c) { return std::tolower(c); });
-        if (extension == ".mp3" || extension == ".wav" || extension == ".flac")
-        {
-            return path;
-        }
-
-        static std::mutex mutex;
-        std::lock_guard lock(mutex);
+        return extension != ".mp3" && extension != ".wav" && extension != ".flac";
+    }
+    std::filesystem::path Audio::cachePath(const std::string &path)
+    {
+        namespace fs = std::filesystem;
 
         std::error_code error;
         const auto modified = fs::last_write_time(path, error).time_since_epoch().count();
@@ -107,18 +102,53 @@ namespace Soundux::Objects
         const auto *home = std::getenv("HOME");                // NOLINT
         const auto folder =
             (cacheHome ? fs::path(cacheHome) : fs::path(home ? home : "/tmp") / ".cache") / "SounduxNovo";
-        const auto cached =
-            folder / (std::to_string(std::hash<std::string>{}(path + std::to_string(modified))) + ".flac");
+        return folder / (std::to_string(std::hash<std::string>{}(path + std::to_string(modified))) + ".flac");
+    }
+    std::vector<std::string> Audio::conversionCommand(const std::string &input, const std::string &output)
+    {
+        return {"/usr/bin/env", "ffmpeg", "-nostdin", "-v",  "error", "-y", "-i",  input, "-vn",
+                "-ac",          "2",      "-sample_fmt", "s16", "-f",    "flac", output};
+    }
+    std::string Audio::getPlayablePath(const std::string &path)
+    {
+        //* miniaudio only decodes mp3, wav and flac. Everything else is converted once by ffmpeg and then cached.
+        namespace fs = std::filesystem;
+
+        if (!needsConversion(path))
+        {
+            return path;
+        }
+
+        std::error_code error;
+        const auto cached = cachePath(path);
         if (fs::exists(cached, error))
         {
             return cached.string();
         }
 
-        fs::create_directories(folder, error);
+        //* One lock per file: converting one sound must not hold back the others
+        static std::mutex mapMutex;
+        static std::map<std::string, std::shared_ptr<std::mutex>> locks;
+        std::shared_ptr<std::mutex> fileLock;
+        {
+            std::lock_guard lock(mapMutex);
+            auto &slot = locks[cached.string()];
+            if (!slot)
+            {
+                slot = std::make_shared<std::mutex>();
+            }
+            fileLock = slot;
+        }
+
+        std::lock_guard lock(*fileLock);
+        if (fs::exists(cached, error))
+        {
+            return cached.string();
+        }
+
+        fs::create_directories(cached.parent_path(), error);
         const auto temporary = cached.string() + ".part";
-        TinyProcessLib::Process ffmpeg(
-            std::vector<std::string>{"/usr/bin/env", "ffmpeg", "-nostdin", "-v", "error", "-y", "-i", path, "-vn", "-ac",
-                                     "2", "-sample_fmt", "s16", "-f", "flac", temporary});
+        TinyProcessLib::Process ffmpeg(conversionCommand(path, temporary));
         if (ffmpeg.get_exit_status() != 0)
         {
             Fancy::fancy.logTime().failure() << "Failed to convert " << path << std::endl;

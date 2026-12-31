@@ -3,6 +3,7 @@
 #include <algorithm>
 #include <chrono>
 #include <fancy.hpp>
+#include <glib.h>
 #include <filesystem>
 #include <helper/misc/misc.hpp>
 #include <optional>
@@ -20,19 +21,21 @@ namespace Soundux::Objects
     }
     void YoutubeDl::check()
     {
-        const auto works = [](const std::vector<std::string> &command) {
-            TinyProcessLib::Process process(
-                command, "", [](const char *, std::size_t) {}, [](const char *, std::size_t) {});
-            return process.get_exit_status() == 0;
+        //* Looked up in PATH only: running "yt-dlp --version" on every start took half a second of CPU
+        const auto installed = [](const char *name) {
+            auto *path = g_find_program_in_path(name);
+            const auto found = path != nullptr;
+            g_free(path);
+            return found;
         };
 
         //* Only yt-dlp: the old youtube-dl does not know the options used here
-        if (works({"/usr/bin/env", "yt-dlp", "--version"}))
+        if (installed("yt-dlp"))
         {
             binary = "yt-dlp";
         }
 
-        isAvailable = !binary.empty() && works({"/usr/bin/env", "ffmpeg", "-version"});
+        isAvailable = !binary.empty() && installed("ffmpeg");
         if (isAvailable)
         {
             Fancy::fancy.logTime().message() << "Downloader: " << binary << std::endl;
@@ -295,7 +298,8 @@ namespace Soundux::Objects
         if (video)
         {
             //* Up to 1080p, preferring what goes into an mp4 without converting
-            command.insert(command.end(), {"-S", "res:1080,ext:mp4:m4a", "--merge-output-format", "mp4"});
+            command.insert(command.end(), {"-S", "res:1080,ext:mp4:m4a", "--merge-output-format", "mp4",
+                                           "--remux-video", "mov>mp4/m4v>mp4/flv>mp4/avi>mp4/ts>mp4/3gp>mp4"});
         }
         else
         {
@@ -361,12 +365,7 @@ namespace Soundux::Objects
                 command.insert(command.end(), {"-to", seconds(end)});
             }
             command.insert(command.end(), {"-i", file.u8string()});
-            if (video)
-            {
-                //* Copying would cut only at keyframes, seconds away from what was asked
-                command.insert(command.end(), {"-c:v", "libx264", "-preset", "veryfast", "-crf", "20", "-c:a", "aac"});
-            }
-            else
+            if (!video)
             {
                 command.emplace_back("-vn");
                 //* A copied FLAC keeps the old length in its header, encoding it again loses nothing
@@ -383,10 +382,27 @@ namespace Soundux::Objects
                     command.insert(command.end(), {"-b:a", extension == ".opus" ? "160k" : "192k"});
                 }
             }
-            command.emplace_back(result.u8string());
-
             Globals::gGui->onDownloadProgressed(100, "");
-            success = run(command, ticket);
+            if (video)
+            {
+                //* Copying would cut only at keyframes. Fedora's ffmpeg has no libx264, so there are two spares
+                const std::vector<std::vector<std::string>> encoders = {
+                    {"libx264", "-preset", "veryfast", "-crf", "20"}, {"libopenh264", "-b:v", "5M"}, {"mpeg4", "-q:v", "3"}};
+                success = false;
+                for (auto encoder = encoders.begin(); !success && encoder != encoders.end(); ++encoder)
+                {
+                    auto attempt = command;
+                    attempt.emplace_back("-c:v");
+                    attempt.insert(attempt.end(), encoder->begin(), encoder->end());
+                    attempt.insert(attempt.end(), {"-c:a", "aac", result.u8string()});
+                    success = run(attempt, ticket);
+                }
+            }
+            else
+            {
+                command.emplace_back(result.u8string());
+                success = run(command, ticket);
+            }
             if (success)
             {
                 const auto edited = work / std::filesystem::u8path(file.stem().u8string() + extension);
@@ -401,13 +417,35 @@ namespace Soundux::Objects
         {
             const auto title = freeName(currentTab->path, chosen.empty() ? file.stem().u8string() : chosen);
             const auto added = folder / std::filesystem::u8path(title + file.extension().u8string());
-            std::filesystem::rename(file, added, error);
-            success = !error;
+
+            //* Opus, m4a and video are converted now, so the first click does not freeze. Cancel still works here
+            const auto converted = work / ".cache.flac";
+            auto convert = Audio::needsConversion(added.u8string());
+            if (convert)
+            {
+                Globals::gGui->onDownloadProgressed(100, "");
+                convert = run(Audio::conversionCommand(file.u8string(), converted.u8string()), ticket);
+                std::lock_guard lock(downloadMutex);
+                success = !closing && ticket == cancelled;
+            }
+
             if (success)
             {
-                //* Opus, m4a and video have to be converted before playing: done now, the first click does not freeze
-                Globals::gGui->onDownloadProgressed(100, "");
-                Audio::getPlayablePath(added.u8string());
+                std::filesystem::rename(file, added, error);
+                success = !error;
+            }
+            if (success && convert)
+            {
+                //* The cache may be on another disk, so it is copied and only then given its real name
+                std::error_code ignored;
+                const auto cached = Audio::cachePath(added.u8string());
+                const auto partial = cached.u8string() + ".download";
+                std::filesystem::create_directories(cached.parent_path(), ignored);
+                if (std::filesystem::copy_file(converted, partial, std::filesystem::copy_options::overwrite_existing,
+                                               ignored))
+                {
+                    std::filesystem::rename(partial, cached, ignored);
+                }
             }
         }
         std::filesystem::remove_all(work, error);

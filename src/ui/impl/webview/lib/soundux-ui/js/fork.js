@@ -595,7 +595,7 @@
           say(t('copied2') + ' ' + CONTACT);
         }) : null,
         link('mdi-github', 'github.com/tty1323', to('https://github.com/tty1323')),
-        link('mdi-github', t('myCode'), to('https://github.com/tty1323/quackdux')),
+        link('mdi-github', t('myCode'), to('https://github.com/tty1323/Quackdux')),
         h('p', { class: 'sx-origin' }, t('basedOn')),
         link('mdi-discord', t('origDiscord'), to('https://discord.gg/4HwSGN4Ec2')),
         link('mdi-github', t('origCode'), to('https://github.com/Soundux/Soundux')),
