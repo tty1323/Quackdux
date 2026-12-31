@@ -14,6 +14,7 @@
 #include <helper/ytdl/youtube-dl.hpp>
 #if defined(__linux__)
 #include <csignal>
+#include <gio/gio.h>
 #include <glib-unix.h>
 #endif
 
@@ -208,6 +209,23 @@ namespace Soundux::Objects
         webview->expose(Webview::Function("repeatSound",
                                           [this](std::uint32_t id, bool repeat) { return repeatSound(id, repeat); }));
         webview->expose(Webview::Function("stopSounds", [this]() { stopSounds(); }));
+        webview->expose(Webview::Function("talkOver", [this](bool state) {
+            talkOver = state;
+            updateMicrophoneHold();
+        }));
+        webview->expose(Webview::Function("notify", [](const std::string &title, const std::string &body) {
+#if defined(__linux__)
+            if (auto *bus = g_bus_get_sync(G_BUS_TYPE_SESSION, nullptr, nullptr))
+            {
+                g_dbus_connection_call(bus, "org.freedesktop.Notifications", "/org/freedesktop/Notifications",
+                                       "org.freedesktop.Notifications", "Notify",
+                                       g_variant_new("(susssasa{sv}i)", "Quackdux", 0U, "microphone-sensitivity-muted",
+                                                     title.c_str(), body.c_str(), nullptr, nullptr, -1),
+                                       nullptr, G_DBUS_CALL_FLAGS_NONE, -1, nullptr, nullptr, nullptr);
+                g_object_unref(bus);
+            }
+#endif
+        }));
         webview->expose(Webview::Function("changeSettings",
                                           [this](const Settings &newSettings) { return changeSettings(newSettings); }));
         webview->expose(Webview::Function("requestHotkey", [](bool state) { Globals::gHotKeys.shouldNotify(state); }));

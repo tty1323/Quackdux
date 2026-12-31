@@ -52,6 +52,8 @@ namespace Soundux
 
           protected:
             virtual void onAllSoundsFinished();
+            //* "Talk over": the mic stays open although muting during playback is on
+            std::atomic<bool> talkOver = false;
             //* Gives the microphone back while every sound is paused, takes it again when one plays
             void updateMicrophoneHold(std::optional<std::uint32_t> finished = std::nullopt);
 

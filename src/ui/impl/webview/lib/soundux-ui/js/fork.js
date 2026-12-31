@@ -545,6 +545,106 @@
       } } }, [h('i', { class: ['mdi', paused ? 'mdi-play' : 'mdi-pause'], attrs: { 'aria-hidden': 'true' } })]);
     } });
 
+    /* Aviso de microfone mudo, com botão para falar por cima do áudio */
+    var note0 = null;
+    try { note0 = localStorage.getItem('sx-mute-note'); } catch (e) { /* sem armazenamento */ }
+    var MN = Vue.observable({ on: note0 !== '0', dismissed: false, talking: false });
+    var notified = false, quietTimer;
+    window.sxMuteNote = function () { return MN.on; };
+    window.sxSetMuteNote = function (on) {
+      MN.on = !!on;
+      if (on) MN.dismissed = false;
+      try { localStorage.setItem('sx-mute-note', on ? '1' : '0'); } catch (e) { /* sem armazenamento */ }
+    };
+    var talk = function (on) { MN.talking = on; window.talkOver(on); };
+    Vue.component('SxMute', {
+      computed: {
+        state: function () {
+          var playing = this.$store.getters.currentPlayingSounds;
+          if (!playing.length) return 'quiet';
+          if (!this.$store.getters.settings.muteDuringPlayback) return 'open';
+          if (MN.talking) return 'talking';
+          return playing.some(function (s) { return !s.paused; }) ? 'muted' : 'open';
+        }
+      },
+      watch: {
+        state: function (now) {
+          clearTimeout(quietTimer);
+          /* Trocar de áudio passa um instante sem nada tocando, isso não encerra a conversa */
+          if (now === 'quiet') quietTimer = setTimeout(function () { MN.dismissed = false; if (MN.talking) talk(false); }, 700);
+          this.tell();
+        }
+      },
+      mounted: function () { window.addEventListener('blur', this.tell); },
+      beforeDestroy: function () { window.removeEventListener('blur', this.tell); },
+      methods: {
+        /* Notificação do sistema, uma vez, para quem está com outra janela na frente */
+        tell: function () {
+          if (notified || !MN.on || this.state !== 'muted' || document.hasFocus()) return;
+          notified = true;
+          window.notify('Quackdux', t('mnBody'));
+        }
+      },
+      render: function (h) {
+        var button = function (label, main, click) {
+          return h('button', { class: ['sx-chip', { 'sx-active': main }], attrs: { type: 'button' }, on: { click: function (e) { e.currentTarget.blur(); click(); } } }, t(label));
+        };
+        var bar = function (text, buttons) {
+          return h('div', { class: 'sx-mutebar', attrs: { role: 'status' } }, [h('i', { class: ['mdi', text === 'mnTalking' ? 'mdi-volume-high' : 'mdi-volume-mute'], attrs: { 'aria-hidden': 'true' } }), h('span', t(text))].concat(buttons));
+        };
+        if (this.state === 'talking') return bar('mnTalking', [button('mnAgain', true, function () { talk(false); })]);
+        if (this.state !== 'muted' || !MN.on || MN.dismissed) return h();
+        return bar('mnMuted', [
+          button('mnTalk', true, function () { talk(true); }),
+          button('mnOk', false, function () { MN.dismissed = true; }),
+          button('mnNever', false, function () { window.sxSetMuteNote(false); })
+        ]);
+      }
+    });
+
+    /* Adicionar aba, abrir a pasta e recarregar num botão só */
+    Vue.component('SxTabMenu', {
+      data: function () { return { open: false, place: {} }; },
+      mounted: function () {
+        var self = this;
+        this.away = function (e) { if (self.open && (e.type === 'keydown' ? e.key === 'Escape' : !self.$el.contains(e.target))) self.open = false; };
+        document.addEventListener('pointerdown', this.away, true);
+        document.addEventListener('keydown', this.away, true);
+      },
+      beforeDestroy: function () {
+        document.removeEventListener('pointerdown', this.away, true);
+        document.removeEventListener('keydown', this.away, true);
+      },
+      render: function (h) {
+        var self = this, store = this.$store, tabs = store.getters.tabs, tab = store.getters.currentTab;
+        var button = function (cls, icon, label, disabled, click, extra) {
+          var attrs = { type: 'button', disabled: disabled };
+          Object.keys(extra || {}).forEach(function (k) { attrs[k] = extra[k]; });
+          return h('button', { class: cls, attrs: attrs, on: { click: function (e) { e.currentTarget.blur(); click(); } } },
+            [h('span', { class: 'v-btn__content' }, [h('i', { class: ['v-icon', 'v-icon--left', 'mdi', icon], attrs: { 'aria-hidden': 'true' } }), label])]);
+        };
+        var main = ['v-btn', 'v-size--default', 'mb-2'];
+        /* Sem nenhuma aba o botão adiciona direto, que é o que a tela de boas-vindas pede */
+        if (!tabs.length) return button(main, 'mdi-folder-plus', this.$t('actions.addTab'), false, function () { store.dispatch('addTab'); });
+        var item = function (icon, label, disabled, click) {
+          return button(['sx-menu-item'], icon, label, disabled, function () { self.open = false; click(); });
+        };
+        return h('div', { class: 'sx-tabmenu' }, [
+          button(main.concat('sx-tabmenu-btn'), 'mdi-folder-plus', t('mnTabs'), false, function () {
+            /* Fixo na janela: a coluna dos botões corta o que passa da largura dela */
+            var at = self.$el.getBoundingClientRect();
+            self.place = { top: at.top + 42 + 'px', right: window.innerWidth - at.right + 'px' };
+            self.open = !self.open;
+          }, { 'aria-expanded': String(this.open) }),
+          this.open ? h('div', { class: 'sx-menu', style: this.place }, [
+            item('mdi-folder-plus', this.$t('actions.addTab'), false, function () { store.dispatch('addTab'); }),
+            item('mdi-folder', this.$t('actions.openFolder'), !tab || store.getters.showFavorites, function () { window.openFolder(tab.id); }),
+            item('mdi-folder-refresh-outline', this.$t('actions.reloadSounds'), false, function () { store.dispatch('refreshTab'); })
+          ]) : null
+        ]);
+      }
+    });
+
     Vue.component('SxLogo', { render: function (h) {
       return h('span', { class: 'sx-logo', attrs: { role: 'img', 'aria-label': 'Quackdux' }, domProps: { innerHTML: LOGO } });
     } });

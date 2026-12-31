@@ -380,3 +380,18 @@
 /* Resposta na hora: nada espera animação, nem a onda ao clicar */
 .v-application *,.v-application *::before,.v-application *::after{transition:none!important}
 .v-application .v-ripple__container{display:none!important}
+
+/* Aviso de microfone mudo e menu das abas */
+.v-main .container>.sx-mutebar{grid-column:1/-1}
+/* A lista encolhe a altura do aviso (44px + 8px), com ou sem a barra de quem está tocando embaixo */
+.v-application:has(.sx-mutebar) :is(#list-view,#grid-view,#launchpad-view){height:calc(var(--list) - 52px)!important}
+.v-application:has(.sx-mutebar):has(.v-footer) :is(#list-view,#grid-view,#launchpad-view){height:calc(var(--list) - 108px)!important}
+.sx-mutebar{display:flex;align-items:center;gap:8px;height:44px;margin:8px 0 0;padding:0 8px 0 12px;border:1px solid var(--text);border-radius:6px;color:var(--text)}
+.sx-mutebar>.mdi{font-size:1.25rem}
+.sx-mutebar>span{margin-right:auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:500}
+.sx-mutebar>.sx-chip{flex:none}
+.sx-tabmenu{position:relative;display:flex;flex-direction:column}
+.sx-menu{position:fixed;z-index:250;min-width:180px;display:flex;flex-direction:column;padding:4px;border:1px solid var(--text);border-radius:6px;background:var(--bg);color:var(--text);white-space:nowrap}
+.sx-menu-item{display:flex;align-items:center;padding:8px 12px;border-radius:4px;text-align:left}
+.sx-menu-item:hover:not(:disabled),.sx-menu-item:focus-visible{background:rgba(128,128,128,.25)}
+.sx-menu-item:disabled{opacity:.4}

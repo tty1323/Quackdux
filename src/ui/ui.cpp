@@ -582,7 +582,7 @@ namespace Soundux::Objects
             }
             //* Only once the sound really plays, converting a video first can take a while
             const auto holdMicrophone = [this] {
-                if (Globals::gSettings.muteDuringPlayback && Globals::gAudioBackend &&
+                if (Globals::gSettings.muteDuringPlayback && !talkOver && Globals::gAudioBackend &&
                     !Globals::gAudioBackend->muteInput(true))
                 {
                     onError(Enums::ErrorCode::FailedToMute);
@@ -942,6 +942,7 @@ namespace Soundux::Objects
             {
                 if (settings.muteDuringPlayback && !oldSettings.muteDuringPlayback)
                 {
+                    talkOver = false;
                     if (!Globals::gAudioBackend->muteInput(true))
                     {
                         onError(Enums::ErrorCode::FailedToMute);
@@ -1409,12 +1410,12 @@ namespace Soundux::Objects
             return;
         }
 #if defined(__linux__)
-        if (Globals::gAudioBackend && !Globals::gAudioBackend->muteInput(audible))
+        if (Globals::gAudioBackend && !Globals::gAudioBackend->muteInput(audible && !talkOver))
         {
             onError(Enums::ErrorCode::FailedToMute);
         }
 #elif defined(_WIN32)
-        if (Globals::gWinSound && Globals::gWinSound->getMic() && !Globals::gWinSound->getMic()->mute(audible))
+        if (Globals::gWinSound && Globals::gWinSound->getMic() && !Globals::gWinSound->getMic()->mute(audible && !talkOver))
         {
             onError(Enums::ErrorCode::FailedToMute);
         }

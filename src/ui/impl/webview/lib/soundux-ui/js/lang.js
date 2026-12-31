@@ -2,6 +2,7 @@
 (function () {
   var TXT = {
     pt: {
+      mnNote: "Avisar quando o microfone estiver mudo", mnMuted: "Seu microfone está mudo", mnTalk: "Falar por cima", mnOk: "OK", mnNever: "Não mostrar mais", mnTalking: "Microfone ligado, o áudio continua", mnAgain: "Silenciar de novo", mnBody: "Seu microfone está mudo enquanto o áudio toca.", mnTabs: "Abas",
       lines: 'Linhas entre os sons',
       sideLines: 'Linhas entre os botões',
       dlVideo: 'Vídeo', dlOriginal: 'Original (mais rápido)', dlName: 'Nome (opcional)', dlStart: 'Começa em', dlEnd: 'Termina em', downloadFail: 'O download falhou. Confira o link e a internet.', renameTab: 'Renomear aba', closeTab: 'Fechar aba',
@@ -16,6 +17,7 @@
       send: 'Enviar som para', nobody: 'Ninguém', nobodyHint: 'Só você ouve', open: 'Microfone aberto', closed: 'Fechado, conecta quando abrir', many: 'Enviar para vários apps', asMic: 'Usado como microfone', apps: 'apps', noApps: 'Abra o microfone num app e ele aparece aqui.',
       myCode: 'GitHub oficial do Quackdux', madeBy: 'Feito por Trent', contact: 'Discord do Trent:', copied2: 'Discord copiado:', basedOn: 'Feito a partir do Soundux, de Curve, D3SOX e colaboradores', origDiscord: 'Discord dos criadores do Soundux', origSite: 'Site do Soundux', origCode: 'Código do Soundux', origSupport: 'Apoiar os criadores do Soundux', license: 'Software livre, licença GPLv3, sem garantia' },
     en: {
+      mnNote: "Warn me when the mic is muted", mnMuted: "Your microphone is muted", mnTalk: "Talk over it", mnOk: "OK", mnNever: "Don't show again", mnTalking: "Microphone on, the sound keeps playing", mnAgain: "Mute again", mnBody: "Your microphone is muted while the sound plays.", mnTabs: "Tabs",
       lines: 'Lines between sounds',
       sideLines: 'Lines between buttons',
       dlVideo: 'Video', dlOriginal: 'Original (faster)', dlName: 'Name (optional)', dlStart: 'Starts at', dlEnd: 'Ends at', downloadFail: 'Download failed. Check the link and your connection.', renameTab: 'Rename tab', closeTab: 'Close tab',
@@ -30,6 +32,7 @@
       send: 'Send sound to', nobody: 'Nobody', nobodyHint: 'Only you hear it', open: 'Microphone open', closed: 'Closed, connects when it opens', many: 'Send to several apps', asMic: 'Used as microphone', apps: 'apps', noApps: 'Open the microphone in an app and it shows up here.',
       myCode: 'Official Quackdux GitHub', madeBy: 'Made by Trent', contact: "Trent's Discord:", copied2: 'Discord copied:', basedOn: 'Based on Soundux, by Curve, D3SOX and contributors', origDiscord: "Soundux creators' Discord", origSite: 'Soundux website', origCode: 'Soundux source code', origSupport: 'Support the Soundux creators', license: 'Free software, GPLv3 license, no warranty' },
     es: {
+      mnNote: "Avisar cuando el micrófono esté silenciado", mnMuted: "Tu micrófono está silenciado", mnTalk: "Hablar encima", mnOk: "OK", mnNever: "No mostrar más", mnTalking: "Micrófono activo, el audio sigue", mnAgain: "Silenciar otra vez", mnBody: "Tu micrófono está silenciado mientras suena el audio.", mnTabs: "Pestañas",
       lines: 'Líneas entre los sonidos',
       sideLines: 'Líneas entre los botones',
       dlVideo: 'Vídeo', dlOriginal: 'Original (más rápido)', dlName: 'Nombre (opcional)', dlStart: 'Empieza en', dlEnd: 'Termina en', downloadFail: 'La descarga falló. Revisa el enlace y la conexión.', renameTab: 'Cambiar nombre de la pestaña', closeTab: 'Cerrar pestaña',
@@ -44,6 +47,7 @@
       send: 'Enviar sonido a', nobody: 'Nadie', nobodyHint: 'Solo lo oyes tú', open: 'Micrófono abierto', closed: 'Cerrada, se conecta al abrirse', many: 'Enviar a varias aplicaciones', asMic: 'Usado como micrófono', apps: 'aplicaciones', noApps: 'Abre el micrófono en una aplicación y aparecerá aquí.',
       myCode: 'GitHub oficial de Quackdux', madeBy: 'Hecho por Trent', contact: 'Discord de Trent:', copied2: 'Discord copiado:', basedOn: 'Basado en Soundux, de Curve, D3SOX y colaboradores', origDiscord: 'Discord de los creadores de Soundux', origSite: 'Web de Soundux', origCode: 'Código de Soundux', origSupport: 'Apoyar a los creadores de Soundux', license: 'Software libre, licencia GPLv3, sin garantía' },
     fr: {
+      mnNote: "Me prévenir quand le micro est coupé", mnMuted: "Votre micro est coupé", mnTalk: "Parler par-dessus", mnOk: "OK", mnNever: "Ne plus afficher", mnTalking: "Micro activé, le son continue", mnAgain: "Recouper le micro", mnBody: "Votre micro est coupé pendant la lecture du son.", mnTabs: "Onglets",
       lines: 'Lignes entre les sons',
       sideLines: 'Lignes entre les boutons',
       dlVideo: 'Vidéo', dlOriginal: 'Original (plus rapide)', dlName: 'Nom (facultatif)', dlStart: 'Début', dlEnd: 'Fin', downloadFail: 'Le téléchargement a échoué. Vérifiez le lien et la connexion.', renameTab: 'Renommer l’onglet', closeTab: 'Fermer l’onglet',
@@ -58,6 +62,7 @@
       send: 'Envoyer le son à', nobody: 'Personne', nobodyHint: "Vous seul l'entendez", open: 'Microphone ouvert', closed: "Fermée, se connecte à l'ouverture", many: 'Envoyer à plusieurs applications', asMic: 'Utilisé comme microphone', apps: 'applications', noApps: 'Ouvrez le microphone dans une application et elle apparaîtra ici.',
       myCode: 'GitHub officiel de Quackdux', madeBy: 'Fait par Trent', contact: 'Discord de Trent :', copied2: 'Discord copié :', basedOn: 'Basé sur Soundux, de Curve, D3SOX et leurs contributeurs', origDiscord: 'Discord des créateurs de Soundux', origSite: 'Site de Soundux', origCode: 'Code de Soundux', origSupport: 'Soutenir les créateurs de Soundux', license: 'Logiciel libre, licence GPLv3, sans garantie' },
     de: {
+      mnNote: "Warnen, wenn das Mikrofon stumm ist", mnMuted: "Dein Mikrofon ist stumm", mnTalk: "Darüber sprechen", mnOk: "OK", mnNever: "Nicht mehr anzeigen", mnTalking: "Mikrofon an, der Ton läuft weiter", mnAgain: "Wieder stummschalten", mnBody: "Dein Mikrofon ist stumm, während der Ton läuft.", mnTabs: "Tabs",
       lines: 'Linien zwischen den Sounds',
       sideLines: 'Linien zwischen den Knöpfen',
       dlVideo: 'Video', dlOriginal: 'Original (schneller)', dlName: 'Name (optional)', dlStart: 'Beginnt bei', dlEnd: 'Endet bei', downloadFail: 'Download fehlgeschlagen. Prüfe den Link und die Verbindung.', renameTab: 'Tab umbenennen', closeTab: 'Tab schließen',
@@ -72,6 +77,7 @@
       send: 'Ton senden an', nobody: 'Niemand', nobodyHint: 'Nur du hörst es', open: 'Mikrofon offen', closed: 'Geschlossen, verbindet beim Öffnen', many: 'An mehrere Apps senden', asMic: 'Als Mikrofon verwendet', apps: 'Apps', noApps: 'Öffne das Mikrofon in einer App, dann erscheint sie hier.',
       myCode: 'Offizielles Quackdux-GitHub', madeBy: 'Von Trent', contact: 'Discord von Trent:', copied2: 'Discord kopiert:', basedOn: 'Basiert auf Soundux von Curve, D3SOX und Mitwirkenden', origDiscord: 'Discord der Soundux-Entwickler', origSite: 'Soundux-Website', origCode: 'Soundux-Quellcode', origSupport: 'Soundux-Entwickler unterstützen', license: 'Freie Software, GPLv3-Lizenz, ohne Garantie' },
     it: {
+      mnNote: "Avvisami quando il microfono è muto", mnMuted: "Il tuo microfono è muto", mnTalk: "Parla sopra", mnOk: "OK", mnNever: "Non mostrare più", mnTalking: "Microfono acceso, l'audio continua", mnAgain: "Disattiva di nuovo", mnBody: "Il tuo microfono è muto mentre l'audio suona.", mnTabs: "Schede",
       lines: 'Linee tra i suoni',
       sideLines: 'Linee tra i pulsanti',
       dlVideo: 'Video', dlOriginal: 'Originale (più veloce)', dlName: 'Nome (facoltativo)', dlStart: 'Inizia a', dlEnd: 'Finisce a', downloadFail: 'Download non riuscito. Controlla il link e la connessione.', renameTab: 'Rinomina scheda', closeTab: 'Chiudi scheda',
