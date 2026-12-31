@@ -48,14 +48,22 @@ This list grows as bugs turn up.
 
 ## To improve
 
-- Ready-made packages for each distro
+- Ready-made packages for other distros
 - Check app pass through on a real desktop
 
 ## Install
 
 I will add a version for each distro as soon as possible. For now, you can build it on Arch and on any distro based on it, such as CachyOS, EndeavourOS and Manjaro. It may also work on other distros, but the package names differ and I have not tested it yet.
 
-On Arch and derivatives:
+On Arch and derivatives, you can build a package and install it with pacman:
+
+```sh
+git clone https://github.com/tty1323/quackdux
+cd quackdux/packaging/arch
+makepkg -si
+```
+
+Or build it by hand:
 
 ```sh
 sudo pacman -S --needed base-devel git cmake ninja gtk3 webkit2gtk-4.1 libappindicator libwnck3 pipewire libpulse libx11 libxi ffmpeg yt-dlp

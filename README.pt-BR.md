@@ -40,23 +40,30 @@ Esta lista cresce conforme os erros aparecem.
 - Miniaturas de vídeo que apareciam como um quadrado cinza agora carregam
 - Ícones e botões respondem na hora, sem aparecer aos poucos em 0,3 s
 - Alguns ícones que não combinavam com o botão foram trocados
+- Tocar um som não trava mais em abas com uns 1.000 sons
 
 ## Problemas conhecidos
 
 - Dois apps com o mesmo nome de fluxo de áudio podem aparecer como um só na lista de saída (ainda não confirmei)
-- Com uns 1.000 sons em uma aba, o destaque de "tocando" demora cerca de 0,3 s para aparecer
 
 ## O que falta melhorar
 
-- Pacote pronto para cada distro
-- Mostrar "convertendo" enquanto o download é convertido ou cortado
+- Pacote pronto para as outras distros
 - Conferir o pass through de apps num computador de verdade
 
 ## Instalar
 
 Vou colocar uma versão para cada distribuição assim que possível. Por enquanto, dá para compilar no Arch e em qualquer distribuição baseada nele, como CachyOS, EndeavourOS e Manjaro. Em outras distribuições também pode funcionar, mas os nomes dos pacotes mudam e eu ainda não testei.
 
-No Arch e nas derivadas dele:
+No Arch e derivados, dá para montar um pacote e instalar pelo pacman:
+
+```sh
+git clone https://github.com/tty1323/quackdux
+cd quackdux/packaging/arch
+makepkg -si
+```
+
+Ou compile na mão:
 
 ```sh
 sudo pacman -S --needed base-devel git cmake ninja gtk3 webkit2gtk-4.1 libappindicator libwnck3 pipewire libpulse libx11 libxi ffmpeg yt-dlp

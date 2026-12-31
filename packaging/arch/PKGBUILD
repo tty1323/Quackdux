@@ -1,0 +1,41 @@
+# Maintainer: Trento
+# Build and install: makepkg -si
+pkgname=quackdux-git
+pkgver=0.2.8
+pkgrel=1
+pkgdesc="Linux soundboard, a modified version of Soundux"
+arch=('x86_64')
+url="https://github.com/tty1323/quackdux"
+license=('GPL-3.0-or-later')
+depends=(gtk3 webkit2gtk-4.1 libappindicator libwnck3 pipewire libpulse libx11 libxi ffmpeg yt-dlp)
+makedepends=(git cmake ninja)
+provides=(quackdux)
+conflicts=(quackdux)
+# QUACKDUX_REPO builds from another copy, such as a local clone
+source=("quackdux::git+${QUACKDUX_REPO:-$url.git}")
+sha256sums=('SKIP')
+
+pkgver() {
+    cd quackdux
+    printf '0.2.8.r%s.g%s' "$(git rev-list --count HEAD)" "$(git rev-parse --short HEAD)"
+}
+
+prepare() {
+    cd quackdux
+    git submodule update --init --recursive
+}
+
+build() {
+    cd quackdux
+    cmake -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_POLICY_VERSION_MINIMUM=3.5
+    cmake --build build
+}
+
+package() {
+    DESTDIR="$pkgdir" cmake --install quackdux/build
+    # Development files that the bundled libraries also install
+    rm -rf "$pkgdir/opt/quackdux/include" "$pkgdir/opt/quackdux/share"
+    install -d "$pkgdir/usr/bin"
+    ln -s /opt/quackdux/quackdux "$pkgdir/usr/bin/quackdux"
+    install -Dm644 quackdux/LICENSE "$pkgdir/usr/share/licenses/$pkgname/LICENSE"
+}
