@@ -381,3 +381,6 @@
 .sx-dl-wrong input,.sx-dl-wrong input:focus{border-color:#e5534b}
 .sx-dl .sx-many{justify-content:flex-start;gap:8px;margin:0;padding:8px 0;border:0;cursor:pointer;font-size:.86rem}
 .sx-dl-boost{display:flex;align-items:center;gap:8px;font-size:.86rem;color:var(--soft)}
+/* Resposta na hora: sem os 0,3 s de animacao do Vuetify em icones, botoes e itens; menus e janelas mais curtos */
+.v-application .v-icon,.v-application .v-btn,.v-application .v-list-item{transition:none}
+.v-menu-transition-enter-active,.v-menu-transition-leave-active,.dialog-transition-enter-active,.dialog-transition-leave-active,.v-application .v-overlay,.v-application .v-overlay__scrim,.v-application .v-navigation-drawer{transition-duration:.12s!important}

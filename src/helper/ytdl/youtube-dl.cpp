@@ -91,6 +91,10 @@ namespace Soundux::Objects
             }
 
             nlohmann::json j;
+            if (json.find("thumbnail") != json.end())
+            {
+                j["thumbnail"] = json.at("thumbnail");
+            }
             if (json.find("thumbnails") != json.end())
             {
                 j["thumbnails"] = json.at("thumbnails");

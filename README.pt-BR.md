@@ -37,6 +37,9 @@ Esta lista cresce conforme os erros aparecem.
 - Pasta ausente ou sem permissão não apaga mais os atalhos e favoritos dela
 - Baixar algo que já está na aba cria uma cópia numerada, em vez de não fazer nada
 - A resposta atrasada de um link antigo não troca mais a prévia do link novo
+- Miniaturas de vídeo que apareciam como um quadrado cinza agora carregam
+- Ícones e botões respondem na hora, sem aparecer aos poucos em 0,3 s
+- Alguns ícones que não combinavam com o botão foram trocados
 
 ## Problemas conhecidos
 

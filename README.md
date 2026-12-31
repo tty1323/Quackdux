@@ -37,6 +37,9 @@ This list grows as bugs turn up.
 - A folder that is missing or unreadable no longer erases its hotkeys and favorites
 - Downloading something that is already in the tab adds a numbered copy instead of doing nothing
 - A late answer about an old link no longer replaces the preview of the new one
+- Video thumbnails that showed up as a gray placeholder now load
+- Icons and buttons react right away instead of fading in over 0.3 s
+- A few icons that did not match their button were replaced
 
 ## Known issues
 
